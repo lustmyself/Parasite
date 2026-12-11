@@ -69,15 +69,15 @@ class LeaguePathTest(unittest.TestCase):
             with self.assertRaises(league.NotPicked):
                 league.ask(lambda: self.root / "D")
 
-    def test_default_rift_asks_when_league_is_not_found(self):
-        with mock.patch.object(rift, "game_dir", return_value=None), \
-             mock.patch.object(league, "_pick_file", return_value=None):
-            self.assertIn("klasör seçilmedi", rift.install())
-        with mock.patch.object(rift, "game_dir", return_value=None), \
-             mock.patch.object(league, "ask", return_value=self.game), \
-             mock.patch.object(rift, "last_map_skin", return_value=None) as skin:
-            self.assertIn("Sezonluk harita görülmedi", rift.install())
-            skin.assert_called_once_with(self.game)
+    def test_the_default_rift_installs_without_looking_for_league(self):
+        # It ships with Parasite (TheKillerey's mod): nothing is built from the game
+        from launcher import parasite_maps
+        with mock.patch.object(league, "ask") as ask, \
+             mock.patch.object(parasite_maps, "installed", return_value=[]), \
+             mock.patch.object(parasite_maps, "import_file") as added:
+            self.assertIn("kuruldu", rift.install(select=False))
+        ask.assert_not_called()
+        added.assert_called_once()
 
 
 if __name__ == "__main__":
