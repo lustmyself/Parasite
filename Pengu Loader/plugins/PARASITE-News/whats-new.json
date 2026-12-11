@@ -1,11 +1,9 @@
 {
-  "version": "2.21",
+  "version": "2.22",
   "en": [
-    "Parasite starts again: 2.20 stopped at startup with \"cannot load module more than once per process\"",
-    "Skins work again after the Vanguard update: Parasite (Rose 1.6.3) writes the skin into the game's files just before the game and puts them back after, without LTK Manager"
+    "Parasite no longer depends on Rose: skins are downloaded from Parasite's own library, and Parasite is built and released on its own"
   ],
   "tr": [
-    "Parasite yeniden açılıyor: 2.20 açılışta \"cannot load module more than once per process\" hatasıyla duruyordu",
-    "Vanguard güncellemesinden sonra skinler yeniden çalışıyor: Parasite (Rose 1.6.3) skini maçtan hemen önce oyunun dosyalarına yazıyor, maçtan sonra geri koyuyor; LTK Manager artık gerekmiyor"
+    "Parasite artık Rose'a bağlı değil: skinler Parasite'ın kendi kütüphanesinden iniyor, Parasite kendi başına derlenip yayınlanıyor"
   ]
 }

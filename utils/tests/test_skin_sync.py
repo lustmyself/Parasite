@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 from utils.download import github_rate_limit, skin_sync
 from utils.download.repo_downloader import RepoDownloader
-from utils.download.skin_sync import MANIFEST_URL, RAW_BASE, TREE_API_URL, SkinSync, blob_sha
+from utils.download.skin_sync import LIBRARY_BRANCH, MANIFEST_URL, RAW_BASE, TREE_API_URL, SkinSync, blob_sha
 
 COMMIT = "c0ffee" * 6 + "abcd"
 
@@ -75,7 +75,7 @@ class FakeGitHub:
             if headers.get("If-None-Match") == self.etag:
                 return FakeResponse(304)
             return FakeResponse(200, self.manifest(), {"ETag": self.etag})
-        prefix_commit, prefix_main = f"{RAW_BASE}/{COMMIT}/", f"{RAW_BASE}/main/"
+        prefix_commit, prefix_main = f"{RAW_BASE}/{COMMIT}/", f"{RAW_BASE}/{LIBRARY_BRANCH}/"
         if url.startswith(prefix_commit) and self.commit_gone:
             return FakeResponse(404)
         for prefix in (prefix_commit, prefix_main):
@@ -446,7 +446,7 @@ class SkinSyncTests(unittest.TestCase):
         result = self.sync()
 
         self.assertTrue(result.complete)
-        self.assertTrue(any(f"{RAW_BASE}/main/" in url for url in self.github.downloads()))
+        self.assertTrue(any(f"{RAW_BASE}/{LIBRARY_BRANCH}/" in url for url in self.github.downloads()))
 
     def test_without_a_manifest_the_tree_api_lists_the_library(self):
         self.github.manifest_status = 404
@@ -460,7 +460,7 @@ class SkinSyncTests(unittest.TestCase):
         api.assert_called_once()
         self.assertEqual(api.call_args.args[0], TREE_API_URL)
         self.assertTrue(result.complete)
-        self.assertTrue(all(f"{RAW_BASE}/main/" in url for url in self.github.downloads()))
+        self.assertTrue(all(f"{RAW_BASE}/{LIBRARY_BRANCH}/" in url for url in self.github.downloads()))
 
     def test_no_listing_leaves_the_library_as_it_is(self):
         self.github.manifest_status = 503

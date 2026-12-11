@@ -46,10 +46,11 @@ from . import github_rate_limit
 
 log = get_logger()
 
-REPO = "Alban1911/LeagueSkins"
-MANIFEST_URL = f"https://raw.githubusercontent.com/{REPO}/manifest/manifest.json"
+REPO = "lustmyself/Parasite"  # its "skins" branch
+LIBRARY_BRANCH = "skins"
+MANIFEST_URL = f"https://raw.githubusercontent.com/{REPO}/skins-manifest/manifest.json"
 RAW_BASE = f"https://raw.githubusercontent.com/{REPO}"
-TREE_API_URL = f"https://api.github.com/repos/{REPO}/git/trees/main?recursive=1"
+TREE_API_URL = f"https://api.github.com/repos/{REPO}/git/trees/{LIBRARY_BRANCH}?recursive=1"
 SYNCED_FOLDERS = ("skins", "classic", "resources")
 MANIFEST_VERSION = 1
 
@@ -406,7 +407,7 @@ class SkinSync:
         quoted = quote(path)
         urls = [f"{RAW_BASE}/{manifest.commit}/{quoted}"] if manifest.commit else []
         # A commit rewritten away from the history is gone: main still has the file
-        urls.append(f"{RAW_BASE}/main/{quoted}")
+        urls.append(f"{RAW_BASE}/{LIBRARY_BRANCH}/{quoted}")
         return urls
 
     def _download(self, manifest: Manifest, path: str, local: Path, sha: str, size: int) -> Tuple[str, Optional[str]]:
