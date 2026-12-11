@@ -23,63 +23,6 @@ def ps_text(text):
 
 TURKISH = [
     # ---- main/__init__.py: startup dialogs ----
-    ("main/__init__.py", '"Parasite - LTK Manager Missing"', '"Parasite - LTK Manager bulunamadı"'),
-    ("main/__init__.py", '"Parasite couldn\'t install LTK Manager",',
-     '"Parasite, LTK Manager\'ı kuramadı",'),
-    ("main/__init__.py",
-     '            "Parasite applies skins through LTK Manager and tried to install it for you, but the "\n'
-     '            "download or the installation did not finish (no internet, or the Windows prompt was "\n'
-     '            "declined). It only has to be installed once: Parasite "\n'
-     '            "opens it in the background during champ select and closes it after the game, "\n'
-     '            "so you never have to open it yourself.",\n'
-     '            "1. Restart Parasite to try again, and click Yes on the Windows prompt. Or install "\n'
-     '            f"LTK Manager yourself ({LTK_MANAGER_DOWNLOAD_URL}).\\n"\n'
-     '            "2. Already installed in another folder? Click Set up path and select its "\n'
-     '            "ltk-manager.exe: Parasite remembers it and starts right away.",\n'
-     '            "Set up path",\n',
-     '            "Parasite skinleri LTK Manager üzerinden uygular ve onu senin için kurmayı denedi, ama "\n'
-     '            "indirme ya da kurulum bitmedi (internet yok ya da Windows\'un sorusu reddedildi). "\n'
-     '            "Yalnızca bir kez kurulması yeter: Parasite onu şampiyon seçiminde arka planda açar "\n'
-     '            "ve maçtan sonra kapatır, senin hiç açman gerekmez.",\n'
-     '            "1. Tekrar denemek için Parasite\'ı yeniden başlat ve Windows\'un sorusunda Evet\'e tıkla. "\n'
-     '            f"Ya da LTK Manager\'ı kendin kur ({LTK_MANAGER_DOWNLOAD_URL}).\\n"\n'
-     '            "2. Başka bir klasöre mi kurulu? Yolu ayarla\'ya tıkla ve oradaki ltk-manager.exe\'yi seç: "\n'
-     '            "Parasite onu hatırlar ve hemen açılır.",\n'
-     '            "Yolu ayarla",\n'),
-    ("main/__init__.py",
-     '        "Parasite - Missing Component",\n'
-     '        "One Parasite component is missing",\n'
-     '        f"Parasite needs {detail or \'its bridge files\'} in its tools folder before it can start.",\n'
-     '        "1. Reinstall Parasite: these files are part of every install.\\n"\n'
-     '        "2. If an antivirus removed them, restore the files or add Parasite\'s folder to its exclusions.\\n"\n'
-     '        "3. Restart Parasite.",\n'
-     '        "Open tools folder",\n',
-     '        "Parasite - Eksik bileşen",\n'
-     '        "Parasite\'ın bir bileşeni eksik",\n'
-     '        f"Parasite\'ın açılabilmesi için araçlar klasöründe {detail or \'köprü dosyaları\'} gerekiyor.",\n'
-     '        "1. Parasite\'ı yeniden kur: bu dosyalar her kurulumda gelir.\\n"\n'
-     '        "2. Bir antivirüs onları sildiyse dosyaları geri yükle ya da Parasite\'ın klasörünü antivirüsün istisnalarına ekle.\\n"\n'
-     '        "3. Parasite\'ı yeniden başlat.",\n'
-     '        "Araçlar klasörünü aç",\n'),
-    ("main/__init__.py", 'TaskDialogButton(button_close, "Close Parasite")',
-     'TaskDialogButton(button_close, "Parasite\'ı kapat")'),
-    ("main/__init__.py", '\\n\\nHow to fix it:\\n{steps}', '\\n\\nNasıl düzeltilir:\\n{steps}'),
-    ("main/__init__.py", f'"Need help? Open an issue: {ISSUES_URL}', f'"Yardım mı lazım? Sorun bildir: {ISSUES_URL}'),
-    ("main/__init__.py", 'f"Press OK to {action.lower()}, or Cancel to close Parasite."',
-     'f"Tamam: {action}. İptal: Parasite\'ı kapat."'),
-    ("main/__init__.py", 'lpstrTitle="Select LTK Manager (ltk-manager.exe)",',
-     'lpstrTitle="LTK Manager\'ı seç (ltk-manager.exe)",'),
-    ("main/__init__.py", '\\0Programs (*.exe)\\0', '\\0Programlar (*.exe)\\0'),
-    ("main/__init__.py",
-     '            f"{picked.name} is not LTK Manager.\\n\\nSelect ltk-manager.exe in the folder LTK Manager "\n'
-     '            "is installed in.",\n',
-     '            f"{picked.name}, LTK Manager değil.\\n\\nLTK Manager\'ın kurulu olduğu klasördeki "\n'
-     '            "ltk-manager.exe\'yi seç.",\n'),
-    ("main/__init__.py",
-     '            "Parasite could not save the path in its cf.ini.\\n\\nCheck that Parasite can write to "\n'
-     '            "%LOCALAPPDATA%\\\\Parasite, then try again.",\n',
-     '            "Parasite yolu cf.ini dosyasına kaydedemedi.\\n\\nParasite\'ın %LOCALAPPDATA%\\\\Parasite "\n'
-     '            "klasörüne yazabildiğini kontrol et, sonra tekrar dene.",\n'),
     ("main/__init__.py",
      '                "Parasite could not activate Pengu Loader, so it will not appear in the League client.\\n\\n"\n'
      '                "Close the League client, then restart Parasite.\\n"\n'
@@ -158,6 +101,8 @@ TURKISH = [
      '"Diagnosing Parasite startup..." if self._diagnostics_lock.locked() else "Diagnose Parasite startup"',
      f'"Başlangıç tanılanıyor..." if self._diagnostics_lock.locked() else "{DIAGNOSE}"'),
     ("utils/integration/tray_manager.py", 'pystray.MenuItem("Open Logs folder", ', f'pystray.MenuItem("{LOG_FOLDER}", '),
+    # Rose's test finds the two folder items by their English "Open ..."
+    ("utils/tests/test_tray_diagnostics.py", 'text.startswith("Open ")', 'text.endswith("klasörünü aç")'),
     ("utils/integration/tray_manager.py", 'pystray.MenuItem("Restart", ', 'pystray.MenuItem("Yeniden başlat", '),
     ("utils/integration/tray_manager.py", 'pystray.MenuItem("Quit", ', 'pystray.MenuItem("Kapat", '),
     ("utils/integration/tray_manager.py", 'self.icon.notify(message, "Parasite startup diagnostics")',
@@ -285,56 +230,6 @@ TURKISH = [
      f"        {ps_text('Parasite güncellemesi başarısız')}, 'OK', 'Error')\n"),
 
     # ---- moving the mods into LTK Manager's library (once, from older versions) ----
-    ("launcher/sequences/mod_migration_sequence.py", 'TITLE = "Parasite - your mods"', 'TITLE = "Parasite - modların"'),
-    ("launcher/sequences/mod_migration_sequence.py",
-     '    "Parasite now keeps the mods you added in LTK Manager\'s library, without a copy of its own, "\n'
-     '    "and moves your mods there now.\\n\\n"\n'
-     '    "Do you want a backup of your mods on your desktop first? ({size}, {free} free)\\n\\n"\n'
-     '    "Yes: copy them to a \\"Parasite mods backup\\" folder on your desktop, then move them.\\n"\n'
-     '    "No: move them without a backup."\n',
-     '    "Parasite artık eklediğin modları kendi kopyası olmadan LTK Manager\'ın kütüphanesinde tutuyor "\n'
-     '    "ve modlarını şimdi oraya taşıyor.\\n\\n"\n'
-     '    "Önce masaüstüne modlarının bir yedeğini almak ister misin? ({size}, boş alan {free})\\n\\n"\n'
-     '    "Evet: masaüstündeki \\"Parasite mod yedeği\\" klasörüne kopyala, sonra taşı.\\n"\n'
-     '    "Hayır: yedeklemeden taşı."\n'),
-    ("launcher/sequences/mod_migration_sequence.py", '"Packing your mods ({index}/{total}): {name}"',
-     '"Modların paketleniyor ({index}/{total}): {name}"'),
-    ("launcher/sequences/mod_migration_sequence.py", '"Opening LTK Manager to move your mods…"',
-     '"Modlarını taşımak için LTK Manager açılıyor…"'),
-    ("launcher/sequences/mod_migration_sequence.py", '"Backing up your mods to your desktop…"',
-     '"Modların masaüstüne yedekleniyor…"'),
-    ("launcher/sequences/mod_migration_sequence.py", '"Moving your mods into LTK Manager ({index}/{total}): {name}"',
-     '"Modların LTK Manager\'a taşınıyor ({index}/{total}): {name}"'),
-    ("launcher/sequences/mod_migration_sequence.py", 'self._detail = "Back up your mods?"',
-     'self._detail = "Modların yedeklensin mi?"'),
-    ("injection/mods/migration.py", 'BACKUP_FOLDER = "Parasite mods backup {date:%Y-%m-%d}"',
-     'BACKUP_FOLDER = "Parasite mod yedeği {date:%Y-%m-%d}"'),
-    ("injection/mods/migration.py",
-     '                f"Your mods need {size_text(need)} free on the drive of LTK Manager\'s library ({_existing(root)}), "\n'
-     '                f"and {size_text(free)} is free there.\\n\\nFree some space: your mods stay in Parasite and work as "\n'
-     '                "before until then, and Parasite moves them the next time it starts.",\n',
-     '                f"Modların için LTK Manager kütüphanesinin sürücüsünde ({_existing(root)}) {size_text(need)} "\n'
-     '                f"boş alan gerekiyor, orada {size_text(free)} boş.\\n\\nBiraz yer aç: o zamana kadar modların "\n'
-     '                "Parasite\'ta kalır ve eskisi gibi çalışır, Parasite onları bir sonraki açılışta taşır.",\n'),
-    ("injection/mods/migration.py",
-     '    return (f"Parasite could not move your mods into LTK Manager: {reason}.\\n\\n"\n'
-     '            "Your mods stay in Parasite and work as before. Parasite tries again the next time it starts "\n'
-     '            "(close LTK Manager first if it is open).")\n',
-     '    return (f"Parasite modlarını LTK Manager\'a taşıyamadı: {reason}.\\n\\n"\n'
-     '            "Modların Parasite\'ta kalır ve eskisi gibi çalışır. Parasite bir sonraki açılışta tekrar dener "\n'
-     '            "(LTK Manager açıksa önce onu kapat).")\n'),
-    ("injection/mods/migration.py",
-     '    return (f"Parasite could not back up your mods to your desktop: {why}.\\n\\n"\n'
-     '            "Nothing was moved or deleted: your mods stay in Parasite and work as before, "\n'
-     '            "and Parasite asks again the next time it starts.")\n',
-     '    return (f"Parasite modlarını masaüstüne yedekleyemedi: {why}.\\n\\n"\n'
-     '            "Hiçbir şey taşınmadı ya da silinmedi: modların Parasite\'ta kalır ve eskisi gibi çalışır, "\n'
-     '            "Parasite bir sonraki açılışta yeniden sorar.")\n'),
-    ("injection/mods/migration.py",
-     '    return (f"Parasite moved {len(report.moved)} of your {total} mods into LTK Manager. These stay in Parasite and work "\n'
-     '            f"as before, and Parasite tries to move them again the next time it starts:\\n\\n{failures}")\n',
-     '    return (f"Parasite {total} modundan {len(report.moved)} tanesini LTK Manager\'a taşıdı. Şunlar Parasite\'ta kalır, "\n'
-     '            f"eskisi gibi çalışır ve Parasite bir sonraki açılışta onları yeniden taşımayı dener:\\n\\n{failures}")\n'),
 
     # ---- installer.iss: Turkish is the installer's only language ----
     ("installer.iss", 'Name: "english"; MessagesFile: "compiler:Default.isl"',
@@ -367,11 +262,6 @@ TURKISH = [
      "      'Please close League of Legends and try uninstalling again.',\n",
      "      'League of Legends şu anda açık.'#13#10 +\n"
      "      'League of Legends''i kapat ve kaldırmayı tekrar dene.',\n"),
-    ("installer.iss",
-     "          '{#MyAppName} could not finish cleaning up LTK Manager.'#13#10 +\n"
-     "          'Some of your LTK Manager mods may still be turned off: turn them back on in LTK Manager.',\n",
-     "          '{#MyAppName}, LTK Manager''ı temizlemeyi bitiremedi.'#13#10 +\n"
-     "          'LTK Manager''daki bazı modların hâlâ kapalı olabilir: onları LTK Manager''da yeniden aç.',\n"),
 
     # ---- Pengu Loader's window (vendor/PenguLoader-1.1.6) ----
     # Turkish whatever is saved, and no language list to pick another
@@ -446,11 +336,6 @@ TURKISH = [
 
 TURKISH += [
     # ---- Rose's tests that read these texts ----
-    ("test/test_installer_safety.py", r"MsgBox\(.*?turn them back on in LTK Manager.*?MB_OK", r"MsgBox\(.*?yeniden aç.*?MB_OK"),
-    ("test/test_ltk_manager_dialog.py", 'self.assertEqual(action, "Set up path")', 'self.assertEqual(action, "Yolu ayarla")'),
-    ("test/test_ltk_manager_dialog.py", '"never have to open it yourself"', '"senin hiç açman gerekmez"'),
-    ("test/test_ltk_manager_dialog.py", '"is not LTK Manager"', '"LTK Manager değil"'),
-    ("test/test_ltk_manager_dialog.py", '"could not save the path"', '"yolu cf.ini dosyasına kaydedemedi"'),
     ("pengu/tests/test_activation_warning.py", "self.assertIn('Diagnose Parasite startup', text)",
      f"self.assertIn('{DIAGNOSE}', text)"),
     ("utils/tests/test_tray_diagnostics.py", 'item.text == "Diagnosing Parasite startup..."',
@@ -463,20 +348,6 @@ TURKISH += [
     ("utils/tests/test_startup_diagnostics.py", 'self.assertIn("code 1", ', 'self.assertIn("1 koduyla", '),
     ("utils/tests/test_startup_diagnostics.py", 'self.assertIn("timed out", ', 'self.assertIn("3 dakikada bitmedi", '),
     ("utils/tests/test_startup_diagnostics.py", 'self.assertIn("1 FAIL", ', 'self.assertIn("1 HATA", '),
-    ("injection/tests/test_mod_migration.py", "Parasite mods backup ", "Parasite mod yedeği "),
-    ("injection/tests/test_mod_migration.py", '"Parasite could not back up your mods to your desktop"',
-     '"Parasite modlarını masaüstüne yedekleyemedi"'),
-    ("injection/tests/test_mod_migration.py", '"Parasite moved 1 of your 2 mods"', '"Parasite 2 modundan 1 tanesini"'),
-    ("injection/tests/test_mod_migration.py", '"100 MB is free there"', '"orada 100 MB boş"'),
-    ("launcher/tests/test_mod_migration_sequence.py", "Parasite mods backup ", "Parasite mod yedeği "),
-    ("launcher/tests/test_mod_migration_sequence.py", '"Parasite could not back up your mods to your desktop"',
-     '"Parasite modlarını masaüstüne yedekleyemedi"'),
-    ("launcher/tests/test_mod_migration_sequence.py", 'f"({migration.size_text(size)}, 120 GB free)"',
-     'f"({migration.size_text(size)}, boş alan 120 GB)"'),
-    ("launcher/tests/test_mod_migration_sequence.py", '"Backing up your mods to your desktop…"',
-     '"Modların masaüstüne yedekleniyor…"'),
-    ("launcher/tests/test_mod_migration_sequence.py", '"Moving your mods into LTK Manager (1/1): VO Korean"',
-     '"Modların LTK Manager\'a taşınıyor (1/1): VO Korean"'),
     # The plugins' language: Turkish, whatever the client's or a saved one
     ("utils/tests/test_i18n.py",
      '    def test_payload_follows_the_client(self):\n'
@@ -579,8 +450,6 @@ LOCALE_TR = {
 # writes it), and its texts name the tray item by its English name
 TR_JSON_FIXES = [
     ("Parasite'un", "Parasite'ın"),
-    ("Parasite'u", "Parasite'ı"),
-    ('\\"Open Logs folder\\"', f'\\"{LOG_FOLDER}\\"'),
 ]
 
 

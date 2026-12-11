@@ -2,8 +2,8 @@
 ; This creates a proper Windows installer that registers the app
 
 #define MyAppName "Parasite"
-#define MyAppVersion "2.19"
-#define MyAppVersionInfo "2.19.0.0"
+#define MyAppVersion "2.20"
+#define MyAppVersionInfo "2.20.0.0"
 #define MyAppPublisher "Parasite Team"
 #define MyAppURL "https://github.com/lustmyself/Parasite"
 #define MyAppExeName "Parasite.exe"
@@ -55,8 +55,7 @@ Name: "quicklaunchicon"; Description: "{cm:CreateQuickLaunchIcon}"; GroupDescrip
 
 [Files]
 ; Main application files
-; hashes.game.txt is user-managed and must be preserved across installations.
-Source: "dist\Parasite\*"; DestDir: "{app}"; Excludes: "injection\tools\hashes.game.txt"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "dist\Parasite\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 ; NOTE: Don't use "Flags: ignoreversion" on any shared system files
 
 [Icons]
@@ -80,8 +79,9 @@ Type: filesandordirs; Name: "{app}\_internal"
 Type: filesandordirs; Name: "{app}\spicetify"
 ; Inno tracks installed files. A shared install root can leave untracked files
 ; in these folders, so remove the directories only when empty.
-Type: dirifempty; Name: "{app}\injection\overlay"
 Type: dirifempty; Name: "{app}\injection\mods"
+; Left by Parasite 1.5.10 and older (the old injection's staging), never written now
+Type: dirifempty; Name: "{app}\injection\overlay"
 ; %LOCALAPPDATA%\Parasite is not listed here: whether it survives is a checkbox on
 ; the uninstaller page, see _KeepUserData() in [Code] ([UninstallDelete] checks
 ; run at install time, not when the user answers)
@@ -545,28 +545,12 @@ begin
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
-var
-  ResultCode: Integer;
 begin
   if CurUninstallStep = usUninstall then
   begin
     _CleanupStartupRegistry();
     _RemoveParasiteAutostartTask();
     _CleanupLegacyUninstallEntry();
-    { Only Parasite's data names the mods Parasite added to LTK Manager's library:
-      remove them while Parasite is still here to do it. Kept data keeps them.
-      Not in [UninstallRun], whose Check: is evaluated at install time. }
-    if not _KeepUserData then
-    begin
-      Exec(ExpandConstant('{app}\{#MyAppExeName}'), '--remove-ltk-mods', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
-      if (ResultCode <> 0) and not UninstallSilent then
-        MsgBox(
-          '{#MyAppName}, LTK Manager''ı temizlemeyi bitiremedi.'#13#10 +
-          'LTK Manager''daki bazı modların hâlâ kapalı olabilir: onları LTK Manager''da yeniden aç.',
-          mbInformation,
-          MB_OK
-        );
-    end;
   end;
 
   if CurUninstallStep = usPostUninstall then

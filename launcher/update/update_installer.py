@@ -21,7 +21,7 @@ from utils.core.safe_extract import UnsafePathError, safe_extractall
 updater_log = get_named_logger("updater", prefix="log_updater")
 
 PENGU_PLUGIN_DIRS = (Path("Pengu Loader/plugins"), Path("_internal/Pengu Loader/plugins"))
-PERSISTENT_FILENAMES = {"cf.ini", "hashes.game.txt", "parasite.cfg"}
+PERSISTENT_FILENAMES = {"cf.ini", "parasite.cfg"}
 WORKSPACE_MARKER = ".parasite-update-workspace"
 WORKSPACE_VERSION = b"parasite-update-v1"
 RECOVERY_COMMAND = r"""@echo off

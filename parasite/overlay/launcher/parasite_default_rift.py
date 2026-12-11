@@ -100,7 +100,7 @@ def last_map_skin(game: Path, logs: int = 30) -> Optional[str]:
 def _entries(data: bytes) -> Tuple[bytes, List[int], List[Tuple[int, int, int]], bytes]:
     """(header up to the type list, type hashes, (start, end, path hash) of each entry,
     the bytes after the entries)."""
-    from injection.baseskin.propbin import Bin
+    from launcher.parasite_rift_propbin import Bin
     parsed = Bin(data)
     bounds = parsed._locate()
     types = list(parsed.types)
@@ -110,7 +110,7 @@ def _entries(data: bytes) -> Tuple[bytes, List[int], List[Tuple[int, int, int]],
 
 
 def _parse_entry(data: bytes, type_hash: int, start: int, end: int):
-    from injection.baseskin.propbin import Entry, _Reader
+    from launcher.parasite_rift_propbin import Entry, _Reader
     reader = _Reader(data[start + 4:end])
     path_hash = reader.u32()
     return Entry(type_hash, path_hash, reader.fields(type_hash))
@@ -118,7 +118,7 @@ def _parse_entry(data: bytes, type_hash: int, start: int, end: int):
 
 def map_container(map_bin: bytes, skin: str) -> str:
     """The container a map skin links (map11.bin); the skin's own name when it can't be read."""
-    from injection.baseskin.propbin import fnv1a_lower
+    from launcher.parasite_rift_propbin import fnv1a_lower
     fallback = f"Maps/MapGeometry/Map11/{skin}"
     try:
         _head, types, entries, _tail = _entries(map_bin)
@@ -169,7 +169,7 @@ def _skins(value, found: list) -> None:
 
 def _placed(entry):
     """(key, value) of each object a placeable container places (its map fields)."""
-    from injection.baseskin.propbin import MAP
+    from launcher.parasite_rift_propbin import MAP
     for field in entry.fields:
         if field.value.ty == MAP:
             yield from field.value.v
@@ -178,7 +178,7 @@ def _placed(entry):
 def _merged_container(base_entry, seasonal_entry):
     """The seasonal MapContainer whose maps take Base_SRX's values (keys only the seasonal one
     has stay, Base_SRX's other keys come after them)."""
-    from injection.baseskin.propbin import MAP
+    from launcher.parasite_rift_propbin import MAP
     base_maps = {f.name_hash: f.value for f in base_entry.fields if f.value.ty == MAP}
     for field in seasonal_entry.fields:
         base = base_maps.get(field.name_hash)
@@ -197,7 +197,7 @@ def _merged_container(base_entry, seasonal_entry):
 
 def merged_materials(base: bytes, seasonal: bytes, container: str) -> bytes:
     """The seasonal container's materials showing the default map (see the module's notes)."""
-    from injection.baseskin.propbin import _entry_bytes, fnv1a_lower
+    from launcher.parasite_rift_propbin import _entry_bytes, fnv1a_lower
     container_type = fnv1a_lower(MAP_CONTAINER_TYPE)
     placeables_type = fnv1a_lower("MapPlaceableContainer")
     default_hash, seasonal_hash = fnv1a_lower(DEFAULT_CONTAINER), fnv1a_lower(container)
@@ -258,7 +258,7 @@ def merged_materials(base: bytes, seasonal: bytes, container: str) -> bytes:
 
 def build(game: Path, skin: str, target: Path) -> Path:
     """Write the mod (.fantome) for map skin *skin* to *target*."""
-    from injection.baseskin.wad import FileSource, GameWad, ModWad, path_hash
+    from launcher.parasite_rift_wad import FileSource, GameWad, ModWad, path_hash
     wad_path = game / MAP_WAD
     if not wad_path.is_file():
         raise DefaultRiftError("Oyunun harita dosyası bulunamadı (Map11.wad.client)")
