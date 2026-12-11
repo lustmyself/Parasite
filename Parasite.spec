@@ -365,6 +365,7 @@ hiddenimports = [
     'xxhash',  # .modpkg checksums
     'zstandard',  # .modpkg compression
     'numpy',  # the injection solves the slots' checksums with it
+    'numpy._core._exceptions',  # imported by numpy's C core, unseen by PyInstaller 6.3
     'yaml',  # a mod's GameData edits
     
     # Top-level modules

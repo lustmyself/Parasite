@@ -1177,6 +1177,16 @@ EDITS += [
      "    'party.integration.injection_hook',\n    'party.network.relay_config',\n    'launcher.parasite_share',\n"),
 ]
 
+# numpy's C core imports numpy._core._exceptions when it loads, which PyInstaller 6.3 (pinned in
+# Rose's requirements; Rose builds its own release with a newer one) doesn't see: without it
+# Parasite.exe stops at startup with "cannot load module more than once per process" (2.20)
+EDITS += [
+    ("Parasite.spec",
+     "    'numpy',  # the injection solves the slots' checksums with it\n",
+     "    'numpy',  # the injection solves the slots' checksums with it\n"
+     "    'numpy._core._exceptions',  # imported by numpy's C core, unseen by PyInstaller 6.3\n"),
+]
+
 # Rose 1.6 applies a mod only once it is placed in the game's files (a refresh in its settings
 # otherwise): the mods Parasite's hub adds and its custom skins are placed by
 # launcher/parasite_placement.py, right away and after game updates
