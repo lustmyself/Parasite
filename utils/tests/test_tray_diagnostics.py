@@ -56,7 +56,7 @@ class TrayDiagnosticsTests(unittest.TestCase):
 
     def test_the_folders_are_next_to_each_other(self):
         texts = [item.text for item in self.tray._create_menu().items if item.text]
-        opens = [i for i, text in enumerate(texts) if text.startswith("Open ")]
+        opens = [i for i, text in enumerate(texts) if text.endswith("klasörünü aç")]
         self.assertEqual(len(opens), 2)
         self.assertEqual(opens[1], opens[0] + 1)
 

@@ -386,9 +386,10 @@ EDITS += [
 
 # Parasite Offline's status lives in Parasite's tray menu (its own tray icon is hidden)
 EDITS += [
+    # After the two folders, which Rose keeps next to each other (utils/tests/test_tray_diagnostics.py)
     ('utils/integration/tray_manager.py',
-     '            pystray.MenuItem("Open Mods Folder", self._on_open_mods),\n',
-     '            pystray.MenuItem("Open Mods Folder", self._on_open_mods),\n'
+     '            pystray.MenuItem("Open Logs folder", self._on_open_logs),\n',
+     '            pystray.MenuItem("Open Logs folder", self._on_open_logs),\n'
      '            pystray.MenuItem("Status", _parasite_offline_status_menu()),\n'),
     ('utils/integration/tray_manager.py',
      "    def _create_menu(self) -> pystray.Menu:\n",

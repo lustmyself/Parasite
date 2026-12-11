@@ -101,6 +101,8 @@ TURKISH = [
      '"Diagnosing Parasite startup..." if self._diagnostics_lock.locked() else "Diagnose Parasite startup"',
      f'"Başlangıç tanılanıyor..." if self._diagnostics_lock.locked() else "{DIAGNOSE}"'),
     ("utils/integration/tray_manager.py", 'pystray.MenuItem("Open Logs folder", ', f'pystray.MenuItem("{LOG_FOLDER}", '),
+    # Rose's test finds the two folder items by their English "Open ..."
+    ("utils/tests/test_tray_diagnostics.py", 'text.startswith("Open ")', 'text.endswith("klasörünü aç")'),
     ("utils/integration/tray_manager.py", 'pystray.MenuItem("Restart", ', 'pystray.MenuItem("Yeniden başlat", '),
     ("utils/integration/tray_manager.py", 'pystray.MenuItem("Quit", ', 'pystray.MenuItem("Kapat", '),
     ("utils/integration/tray_manager.py", 'self.icon.notify(message, "Parasite startup diagnostics")',
