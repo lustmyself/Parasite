@@ -1,11 +1,11 @@
 {
-  "version": "2.20",
+  "version": "2.21",
   "en": [
-    "Skins work again after the Vanguard update: Parasite (Rose 1.6.3) writes the skin into the game's files just before the game and puts them back after, without LTK Manager",
-    "Maps, fonts and custom skins added in the hub are prepared for the game right away, and again after a League update"
+    "Parasite starts again: 2.20 stopped at startup with \"cannot load module more than once per process\"",
+    "Skins work again after the Vanguard update: Parasite (Rose 1.6.3) writes the skin into the game's files just before the game and puts them back after, without LTK Manager"
   ],
   "tr": [
-    "Vanguard güncellemesinden sonra skinler yeniden çalışıyor: Parasite (Rose 1.6.3) skini maçtan hemen önce oyunun dosyalarına yazıyor, maçtan sonra geri koyuyor; LTK Manager artık gerekmiyor",
-    "Hub'dan eklenen haritalar, fontlar ve özel skinler hemen, League güncellenince de yeniden oyuna hazırlanıyor"
+    "Parasite yeniden açılıyor: 2.20 açılışta \"cannot load module more than once per process\" hatasıyla duruyordu",
+    "Vanguard güncellemesinden sonra skinler yeniden çalışıyor: Parasite (Rose 1.6.3) skini maçtan hemen önce oyunun dosyalarına yazıyor, maçtan sonra geri koyuyor; LTK Manager artık gerekmiyor"
   ]
 }
