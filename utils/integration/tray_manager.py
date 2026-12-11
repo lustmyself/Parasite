@@ -343,12 +343,12 @@ class TrayManager:
             pystray.MenuItem("Parasite'ı aç", self._on_open_hub, default=True),
             pystray.MenuItem("Mod klasörünü aç", self._on_open_mods),
             pystray.MenuItem("Durum", _parasite_offline_status_menu()),
+            pystray.MenuItem("Kayıt klasörünü aç", self._on_open_logs),
             pystray.MenuItem(
                 lambda item: "Başlangıç tanılanıyor..." if self._diagnostics_lock.locked() else "Başlangıç sorununu tanıla",
                 self._on_diagnose_startup,
                 enabled=lambda item: not self._diagnostics_lock.locked(),
             ),
-            pystray.MenuItem("Kayıt klasörünü aç", self._on_open_logs),
             pystray.Menu.SEPARATOR,
             pystray.MenuItem("Yeniden başlat", self._on_restart),
             pystray.MenuItem("Kapat", self._on_quit),

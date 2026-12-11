@@ -27,7 +27,6 @@ class TrayQuitWhileStartingTests(unittest.TestCase):
                 patch.object(parasite_main, "AppStatus"), \
                 patch.object(parasite_main, "remove_unpacked_leftovers"), \
                 patch.object(parasite_main, "convert_stored_mods", convert), \
-                patch.object(parasite_main, "start_saved_mods_sync"), \
                 patch.object(parasite_main, "initialize_core_components",
                              return_value=(MagicMock(), MagicMock(), state, injection_manager)), \
                 patch.object(parasite_main, "create_lcu_disconnection_handler"), \

@@ -443,8 +443,9 @@ EDITS += [
      '    # Initialize core components\n'),
     ('Parasite.spec', "    'launcher.core',\n",
      "    'launcher.core',\n    'launcher.parasite_offline',\n    'launcher.autostart_default',\n"),
-    ('Parasite.spec', "    'injection/tools/LeagueToolFlop.dll',\n",
-     "    'injection/tools/LeagueToolFlop.dll',\n    'injection/tools/ParasiteOffline.exe',  # built by parasite/offline/build_offline.py\n"),
+    ('Parasite.spec', "# Base list for PyInstaller binaries (no bundled injection tools are needed).\nbinaries = []\n",
+     "# Base list for PyInstaller binaries: Parasite Offline only (built by parasite/offline/build_offline.py)\n"
+     "binaries = [('injection/tools/ParasiteOffline.exe', 'injection/tools')]\n"),
 ]
 
 
@@ -625,7 +626,7 @@ EDITS += [
 # Rose's Discord and Ko-fi links led Parasite players to Rose's community and donations
 EDITS += [
     ('Pengu Loader/plugins/PARASITE-SettingsPanel/index.js',
-     '    const discordLink = document.createElement("a");\n    discordLink.className = "settings-link";\n    discordLink.href = DISCORD_INVITE_URL;\n    discordLink.target = "_blank";\n    discordLink.textContent = "Discord";\n    linksSection.appendChild(discordLink);\n\n    const kofiLink = document.createElement("a");\n    kofiLink.className = "settings-link";\n    kofiLink.href = KOFI_URL;\n    kofiLink.target = "_blank";\n    kofiLink.textContent = "Ko-Fi";\n    linksSection.appendChild(kofiLink);\n\n',
+     '    ["Discord", "https://discord.com/invite/roseskins"],\n    ["Ko-Fi", "https://ko-fi.com/roseapp"],\n',
      '    // Parasite: the GitHub link only\n'),
     ('CONTRIBUTING.md',
      ', and [Discord](https://discord.com/invite/roseskins) is the place for questions.',
@@ -865,42 +866,6 @@ EDITS += [
 ]
 
 
-# LTK Manager installs itself: when Parasite can't find it, it looks in Windows' list of
-# installed programs, then downloads LTK Manager's official installer and runs it
-# (injection/tools/ltk_manager_install.py). The dialog is only left for when that fails.
-EDITS += [
-    ("main/__init__.py",
-     "    if ToolsManager(tools_dir).detect_ltk_manager() is None:\n"
-     "        return _show_dll_dialog(tools_dir, reason=\"no_manager\")\n"
-     "    return True\n",
-     "    manager = ToolsManager(tools_dir)\n"
-     "    if manager.detect_ltk_manager() is None:\n"
-     "        from config import set_config_option\n"
-     "        from injection.tools.ltk_manager_install import install_ltk_manager, registered_ltk_manager\n"
-     "\n"
-     "        found = registered_ltk_manager()\n"
-     "        if found is not None:\n"
-     "            log.info(f\"[DLL] LTK Manager found in the installed programs: {found}\")\n"
-     "        else:\n"
-     "            found = install_ltk_manager(manager.detect_ltk_manager)\n"
-     "        if found is None:\n"
-     "            return _show_dll_dialog(tools_dir, reason=\"no_manager\")\n"
-     "        set_config_option(\"General\", \"ltkManagerPath\", str(found))\n"
-     "    return True\n"),
-    ("main/__init__.py",
-     "            \"Parasite can't find LTK Manager\",\n"
-     "            \"Parasite applies skins through LTK Manager. It only has to be installed: Parasite \"\n",
-     "            \"Parasite couldn't install LTK Manager\",\n"
-     "            \"Parasite applies skins through LTK Manager and tried to install it for you, but the \"\n"
-     "            \"download or the installation did not finish (no internet, or the Windows prompt was \"\n"
-     "            \"declined). It only has to be installed once: Parasite \"\n"),
-    ("main/__init__.py",
-     "            f\"1. Install LTK Manager ({LTK_MANAGER_DOWNLOAD_URL}), then restart Parasite.\\n\"\n",
-     "            \"1. Restart Parasite to try again, and click Yes on the Windows prompt. Or install \"\n"
-     "            f\"LTK Manager yourself ({LTK_MANAGER_DOWNLOAD_URL}).\\n\"\n"),
-]
-
-
 # Silent updates (launcher/parasite_autoupdate.py): a package downloaded in the background is
 # installed as it is, without downloading it again
 EDITS += [
@@ -1053,7 +1018,7 @@ EDITS += [
      '            log.debug(f"[Fonts] Default font not set up: {e}")\n'),
     ("Parasite.spec", "    'launcher.parasite_maps',\n", "    'launcher.parasite_maps',\n    'launcher.parasite_fonts',\n"),
     # The default Summoner's Rift, built from the player's game (launcher/parasite_default_rift.py)
-    ("Parasite.spec", "    'launcher.parasite_maps',\n", "    'launcher.parasite_maps',\n    'launcher.parasite_default_rift',\n    'launcher.parasite_league_path',\n"),
+    ("Parasite.spec", "    'launcher.parasite_maps',\n", "    'launcher.parasite_maps',\n    'launcher.parasite_default_rift',\n    'launcher.parasite_rift_propbin',\n    'launcher.parasite_rift_wad',\n    'launcher.parasite_league_path',\n"),
 ]
 
 
@@ -1211,6 +1176,21 @@ EDITS += [
      "    'party.integration.injection_hook',\n    'party.network.relay_config',\n    'launcher.parasite_share',\n"),
 ]
 
+# Rose 1.6 applies a mod only once it is placed in the game's files (a refresh in its settings
+# otherwise): the mods Parasite's hub adds and its custom skins are placed by
+# launcher/parasite_placement.py, right away and after game updates
+EDITS += [
+    ("main/core/initialization.py",
+     "        log.debug(f\"[Share] Skin sharing not started: {e}\")\n",
+     "        log.debug(f\"[Share] Skin sharing not started: {e}\")\n"
+     "    try:\n"
+     "        from launcher import parasite_placement\n"
+     "        parasite_placement.attach(injection_manager, state)\n"
+     "    except Exception as e:  # noqa: BLE001\n"
+     "        log.debug(f\"[Placement] Not started: {e}\")\n"),
+    ("Parasite.spec", "    'launcher.parasite_share',\n", "    'launcher.parasite_share',\n    'launcher.parasite_placement',\n"),
+]
+
 # Reveal's counters board in the hub (launcher/parasite_counters.py, imported by parasite_auto)
 EDITS += [
     ("Parasite.spec", "    'launcher.parasite_auto',\n", "    'launcher.parasite_auto',\n    'launcher.parasite_counters',\n    'launcher.parasite_lobby',\n"),
@@ -1227,21 +1207,12 @@ EDITS += [
 ISSUES_URL = "https://github.com/lustmyself/Parasite/issues"
 EDITS += [
     ("main/__init__.py",
-     '    footer = _with_links("Need help? Join the Parasite Discord: https://discord.gg/roseskins")\n',
-     f'    footer = _with_links("Need help? Open an issue: {ISSUES_URL}")\n'),
-    ("main/__init__.py",
-     '        "Discord: https://discord.gg/roseskins\\n\\n"\n        f"Press OK to',
-     f'        "Need help? Open an issue: {ISSUES_URL}\\n\\n"\n        f"Press OK to'),
-    ("main/__init__.py",
      '            "Then send report.txt and report.json on the Parasite Discord (https://discord.gg/roseskins) "\n'
      '            "or in a GitHub issue (https://github.com/lustmyself/Parasite/issues), so we can find out why. "\n',
      f'            "Then attach report.txt and report.json to a GitHub issue ({ISSUES_URL}), so we can find out why. "\n'),
     ("pengu/tests/test_activation_warning.py",
      "        self.assertIn('discord.gg/roseskins', text)\n",
      "        self.assertNotIn('discord', text.lower())  # Parasite has no Discord\n"),
-    ("Pengu Loader/plugins/PARASITE-SettingsPanel/index.js",
-     '  const DISCORD_INVITE_URL = "https://discord.com/invite/roseskins";\n  const KOFI_URL = "https://ko-fi.com/roseapp";\n',
-     ""),
     ("Pengu Loader/plugins/PARASITE-SettingsPanel/index.js",
      't("If something feels off, open the logs folder and share the latest log in a discord ticket.")',
      f't({json.dumps(LOG_HELP)})'),
@@ -1301,11 +1272,11 @@ EDITS += [
 # Parasite Offline (Deceive, GPL-3.0): its license and notice ship next to ParasiteOffline.exe
 EDITS += [
     ("Parasite.spec",
-     "injection_data_files = [\n    'injection/tools/hashes.game.txt',\n",
-     "injection_data_files = [\n    'injection/tools/hashes.game.txt',\n"
-     "    # ParasiteOffline.exe is GPL-3.0 (Deceive): its license and where its source is\n"
-     "    'injection/tools/ParasiteOffline-LICENSE.txt',\n"
-     "    'injection/tools/ParasiteOffline-NOTICE.txt',\n"),
+     "# Add mods_map.json\n",
+     "# ParasiteOffline.exe is GPL-3.0 (Deceive): its license and where its source is\n"
+     "datas += [('injection/tools/ParasiteOffline-LICENSE.txt', 'injection/tools'),\n"
+     "          ('injection/tools/ParasiteOffline-NOTICE.txt', 'injection/tools')]\n\n"
+     "# Add mods_map.json\n"),
 ]
 
 # Uninstall removes the Spicetify copy Parasite keeps in its install folder

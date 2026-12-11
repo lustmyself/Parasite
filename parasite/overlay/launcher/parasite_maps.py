@@ -288,14 +288,25 @@ def delete(map_id: str) -> str:
 def import_file(path: Path, display_name: Optional[str] = None) -> str:
     """Add a map mod archive (.zip, .fantome, .modpkg) to the maps folder."""
     storage = _storage()
-    mod_name = storage.import_category_mod_file(CATEGORY, path).name
+    added = storage.import_category_mod_file(CATEGORY, path)
+    mod_name = added.name
     if display_name:
         try:
             storage.set_category_mod_display_name(CATEGORY, mod_name, display_name)
         except Exception as e:  # noqa: BLE001
             log.debug(f"[Maps] Could not name {mod_name}: {e}")
     log.info(f"[Maps] Added map mod {mod_name}")
+    _place(added.identity_path)
     return mod_name
+
+
+def _place(path) -> None:
+    """Fit the mod to the game's files now, so its first game applies it (Rose 1.6+)."""
+    try:
+        from launcher import parasite_placement
+        parasite_placement.prepare([path])
+    except Exception as e:  # noqa: BLE001 - placed by the background check later
+        log.debug(f"[Maps] Could not queue the placement of {path}: {e}")
 
 
 def _archive_is_font(path: Path) -> bool:

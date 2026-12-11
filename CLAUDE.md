@@ -1,7 +1,10 @@
 # Working on Parasite
 
-> Parasite is Lust (`lustmyself/Lust`) renamed and moved to Rose (now 1.5.7). Rose's own skin injection
-> (LTK Manager, LTF bridge) is kept as is. core.dll reads `%LOCALAPPDATA%\Parasite\cf.ini`
+> Parasite is Lust (`lustmyself/Lust`) renamed and moved to Rose (now 1.6.3). Rose's own skin injection
+> is kept as is: since Rose 1.6 it writes skins and mods into the game's WADs on disk before a game and
+> restores them after (`injection/wadalign`), with no LTK Manager. A mod must be *placed* for the game
+> version first; Parasite's hub mods and custom skins are placed by `launcher/parasite_placement.py`.
+> The default Rift builds its mod with Rose 1.5.10's PROP/WAD code, vendored as `launcher/parasite_rift_*.py`. core.dll reads `%LOCALAPPDATA%\Parasite\cf.ini`
 > ("Parasite" is longer than "Rose", see `patch_core_dll`), so Parasite's settings file is `cf.ini`.
 
 Parasite is a rebrand of [Rose](https://github.com/Alban1911/Rose) (League of Legends skin changer) with its own

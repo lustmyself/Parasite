@@ -5,8 +5,8 @@ import unittest
 import zipfile
 from pathlib import Path
 
-from injection.baseskin.propbin import HASH, MAP, POINTER, Bin, Embed, Entry, Field, Value, build, fnv1a_lower
-from injection.baseskin.wad import GameWad, ModWad
+from launcher.parasite_rift_propbin import HASH, MAP, POINTER, Bin, Embed, Entry, Field, Value, build, fnv1a_lower
+from launcher.parasite_rift_wad import GameWad, ModWad
 from launcher import parasite_default_rift as rift
 
 NAME_FIELD = fnv1a_lower("name")

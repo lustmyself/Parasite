@@ -55,9 +55,10 @@ def game_build() -> Optional[int]:
     build = None
     try:
         from injection.config.config_manager import ConfigManager
-        from injection.tools.patcher import read_game_build
         league = ConfigManager().load_league_path()
-        build = read_game_build(Path(league)) if league else None
+        # When the game's files last changed (a League patch): the version file next to DATA
+        stamp = Path(league) / "content-metadata.json" if league else None
+        build = int(stamp.stat().st_mtime) if stamp is not None and stamp.is_file() else None
     except Exception as exc:  # noqa: BLE001
         log.debug(f"[CustomSkins] Could not read the game build: {exc}")
     _build_cache.update(at=time.monotonic(), build=build)
@@ -203,7 +204,27 @@ def _set(name: str, enabled: Optional[bool], champion_id: Optional[int]) -> str:
                         other_entry["enabled"] = False
         _save(state)
         log.info(f"[CustomSkins] {name}: champion={entry.get('championId')} enabled={entry.get('enabled')}")
-        return ""
+    if entry.get("enabled"):
+        _place([folder() / name])
+    return ""
+
+
+def _place(paths) -> None:
+    """Fit a custom skin to the game's files now, so its first game applies it (Rose 1.6+)."""
+    try:
+        from launcher import parasite_placement
+        parasite_placement.prepare(paths)
+    except Exception as exc:  # noqa: BLE001 - placed by the background check later
+        log.debug(f"[CustomSkins] Could not queue the placement: {exc}")
+
+
+def enabled_paths() -> list:
+    """The files of the custom skins switched on, one per champion."""
+    with _lock:
+        state = _load()
+    return [folder() / name for name, entry in state.items()
+            if isinstance(entry, dict) and entry.get("enabled") and _valid_name(name)
+            and (folder() / name).is_file()]
 
 
 def _save_chunk(name: str, index: int, total: int, data: str) -> str:
@@ -223,6 +244,8 @@ def _save_chunk(name: str, index: int, total: int, data: str) -> str:
     if index == total - 1:
         part.replace(target / name)
         log.info(f"[CustomSkins] Added {name}")
+        if (target / name) in enabled_paths():
+            _place([target / name])
     return ""
 
 
