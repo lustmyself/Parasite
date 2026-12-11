@@ -7,7 +7,7 @@ can write to: swapping it between the download and the install ran that program'
 administrator. Now:
 
 - The release's SHA-256 comes from GitHub over HTTPS: the asset's `digest` (GitHub computes it
-  on upload and the API lists it), else the release's SHA256SUMS file (rose-sync.yml publishes
+  on upload and the API lists it), else the release's SHA256SUMS file (release.yml publishes
   it), else the API's listing of that release. Without one, nothing is installed.
 - The package is checked after the download, copied into the update workspace (beside the
   install folder, administrators only) and checked again there right before it is extracted.

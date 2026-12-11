@@ -1,7 +1,10 @@
 # Working on Parasite
 
-> Parasite is Lust (`lustmyself/Lust`) renamed and moved to Rose (now 1.6.3). Rose's own skin injection
-> is kept as is: since Rose 1.6 it writes skins and mods into the game's WADs on disk before a game and
+> Parasite is Lust (`lustmyself/Lust`) renamed and moved to Rose 1.6.3, and **independent of Rose since
+> 2.22**: the Rose base is the `rose-base` branch of this repo (never fetch from Alban1911/Rose), the skin
+> library is the `skins` / `skins-manifest` branches here (`skins-mirror.yml` copies new skins from
+> LeagueSkins while it exists), and fixes to Rose's code are Parasite's own (`EDITS`/overlay).
+> Rose's skin injection is kept as is: since Rose 1.6 it writes skins and mods into the game's WADs on disk before a game and
 > restores them after (`injection/wadalign`), with no LTK Manager. A mod must be *placed* for the game
 > version first; Parasite's hub mods and custom skins are placed by `launcher/parasite_placement.py`.
 > The default Rift builds its mod with Rose 1.5.10's PROP/WAD code, vendored as `launcher/parasite_rift_*.py`. core.dll reads `%LOCALAPPDATA%\Parasite\cf.ini`
@@ -32,7 +35,7 @@ Editing those files directly is lost on the next sync.
 ## Every change
 
 ```bash
-python parasite/sync.py refs/rose/1.5.7      # rebuild the tree (fetch the tag first, see below)
+python parasite/sync.py refs/rose/base       # rebuild the tree (fetch rose-base first, see below)
 git restore assets/icon.ico               # sync rewrites it; keep Parasite's
 ```
 
@@ -48,8 +51,8 @@ python -m ruff check . --select E9,F63,F7,F82
 1. Bump `parasite/parasite_version.txt` (`2.1` → `2.2`).
 2. Add the release's lines at the top of `parasite/overlay/Pengu Loader/plugins/PARASITE-News/whats-new.json`
    (`version`, `en`, `tr`).
-3. Sync, commit, push, then `gh workflow run "Follow Rose releases" -R lustmyself/Parasite`
-   (always pass `-R lustmyself/Parasite`; `upstream` is Rose). CI builds and publishes `v2.N` with `SHA256SUMS`.
+3. Sync, commit, push, then `gh workflow run "Release Parasite" -R lustmyself/Parasite`
+   (always pass `-R lustmyself/Parasite`). CI builds and publishes `v2.N` with `SHA256SUMS`.
 4. Installed copies update themselves: silently while League is closed (`launcher/parasite_autoupdate.py`).
    They install only a package whose SHA-256 GitHub publishes (asset digest, else `SHA256SUMS`;
    `launcher/parasite_integrity.py`), from an admin-only folder.
@@ -58,7 +61,7 @@ python -m ruff check . --select E9,F63,F7,F82
 ## A fresh machine
 
 - Python 3.12+ (`pip install -r requirements.txt`), Node (for `node --check` on plugin JS), `gh auth login`.
-- Rose's tag: `git fetch --no-tags https://github.com/Alban1911/Rose.git "refs/tags/1.5.7:refs/rose/1.5.7"`.
+- The Rose base: `git fetch --no-tags origin "refs/heads/rose-base:refs/rose/base"` (Rose 1.6.3, kept here).
 - `party/network/relay_config.py` (gitignored) must exist: `RELAY_URL = ""`.
 - Theme sources (only to rebuild the theme), as `.github/workflows/builds-check.yml` does:
   `ElainaV4.zip` from the Elaina69/Elaina-theme release in `parasite/elaina_version.txt`, and

@@ -1,34 +1,40 @@
 # Parasite on top of Rose
 
-Parasite is generated from [Rose](https://github.com/Alban1911/Rose) releases.
-Everything that makes Parasite different from Rose lives in this folder:
+Parasite is built on [Rose](https://github.com/Alban1911/Rose) 1.6.3 (MIT), and no longer
+follows Rose's releases: it needs nothing from Rose to build, release or run.
 
-- `sync.py` rebuilds every file outside `.github/` and `parasite/` from a Rose tag:
+- The Rose base is kept in this repo, on the `rose-base` branch (Rose 1.6.3, unchanged).
+- `sync.py` rebuilds every file outside `.github/` and `parasite/` from that base:
   Rose → Parasite renaming, GitHub links pointed at this repo, the Pengu
   `core.dll` labels, then `overlay/` and the `EDITS` list.
-- `overlay/` holds files copied as-is: Kai'Sa icons and the lobby reveal code.
+- `overlay/` holds Parasite's own files, copied as-is.
+- The skin library players download is in this repo too: the `skins` branch (skins/,
+  classic/, resources/) and its `manifest.json` on `skins-manifest`
+  (`utils/download/skin_sync.py`). `.github/workflows/skins-mirror.yml` copies new skins from
+  LeagueSkins once a day while it exists; without it, the library stays as it is.
 
-`.github/workflows/rose-sync.yml` runs every 3 hours: when Rose has a release
-Parasite doesn't, it runs `sync.py`, tests, builds the installer and publishes
-`vX.Y` here. Installed copies of Parasite then update themselves.
+`.github/workflows/release.yml` ("Release Parasite") runs every 3 hours: when main has
+Parasite changes the latest release doesn't, it runs `sync.py` on `rose-base`, tests,
+builds the installer and publishes `vX.Y` here. Installed copies of Parasite then update
+themselves.
 
-## Shipping Parasite fixes between Rose releases
+## Shipping Parasite fixes
 
-Parasite has its own version numbers, apart from Rose's: `parasite_version.txt`
-holds it (e.g. `2.1`), sync stamps it into Parasite, and the release workflow
-publishes `v2.1`, which installed copies offer as an update. Raise it (`2.2`) to
-ship a fix. When Rose has a new release, the workflow raises it by one itself.
+`parasite_version.txt` holds Parasite's version (e.g. `2.1`), sync stamps it into
+Parasite, and the release workflow publishes `v2.1`, which installed copies offer as an
+update. Raise it (`2.2`) to ship a fix; a change pushed without raising it is released
+as the next version by the workflow itself.
 
 ## Changing Parasite
 
 Edits made directly to Rose-derived files are overwritten by the next sync.
 Put new files in `overlay/`, and changes to Rose files in `EDITS` in `sync.py`.
 
-To check locally against a Rose tag:
+To check locally:
 
 ```
-git fetch --no-tags https://github.com/Alban1911/Rose.git refs/tags/1.5.7:refs/rose/1.5.7
-python parasite/sync.py refs/rose/1.5.7
+git fetch --no-tags origin refs/heads/rose-base:refs/rose/base
+python parasite/sync.py refs/rose/base
 git status   # should show only the changes you meant to make
 ```
 

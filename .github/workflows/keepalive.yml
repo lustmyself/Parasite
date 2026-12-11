@@ -1,6 +1,6 @@
 # GitHub turns off scheduled workflows in a repository with no activity for 60 days.
-# Rose can go longer than that without a release, which would stop Parasite from following
-# it. Once a month this commits the date to parasite/keepalive.txt (a push made with the
+# Parasite can go longer than that without a change, which would stop its release and skin
+# library workflows. Once a month this commits the date to parasite/keepalive.txt (a push made with the
 # workflow token starts no other workflow) and makes sure every workflow is enabled.
 name: Keep alive
 

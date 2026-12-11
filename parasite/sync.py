@@ -1187,6 +1187,38 @@ EDITS += [
      "    'numpy._core._exceptions',  # imported by numpy's C core, unseen by PyInstaller 6.3\n"),
 ]
 
+# Parasite's own copy of the skin library: the "skins" branch of Parasite's repo (mirrored from
+# LeagueSkins by .github/workflows/skins-mirror.yml) and its manifest on "skins-manifest", so
+# players download skins from Parasite alone
+EDITS += [
+    ("utils/download/skin_sync.py",
+     'REPO = "Alban1911/LeagueSkins"\n'
+     'MANIFEST_URL = f"https://raw.githubusercontent.com/{REPO}/manifest/manifest.json"\n'
+     'RAW_BASE = f"https://raw.githubusercontent.com/{REPO}"\n'
+     'TREE_API_URL = f"https://api.github.com/repos/{REPO}/git/trees/main?recursive=1"\n',
+     'REPO = "lustmyself/Parasite"  # its "skins" branch\n'
+     'LIBRARY_BRANCH = "skins"\n'
+     'MANIFEST_URL = f"https://raw.githubusercontent.com/{REPO}/skins-manifest/manifest.json"\n'
+     'RAW_BASE = f"https://raw.githubusercontent.com/{REPO}"\n'
+     'TREE_API_URL = f"https://api.github.com/repos/{REPO}/git/trees/{LIBRARY_BRANCH}?recursive=1"\n'),
+    ("utils/download/skin_sync.py",
+     '        urls.append(f"{RAW_BASE}/main/{quoted}")\n',
+     '        urls.append(f"{RAW_BASE}/{LIBRARY_BRANCH}/{quoted}")\n'),
+    # Its tests: the files' fallback is the library's branch, not main
+    ("utils/tests/test_skin_sync.py",
+     "from utils.download.skin_sync import MANIFEST_URL, RAW_BASE, TREE_API_URL, SkinSync, blob_sha\n",
+     "from utils.download.skin_sync import LIBRARY_BRANCH, MANIFEST_URL, RAW_BASE, TREE_API_URL, SkinSync, blob_sha\n"),
+    ("utils/tests/test_skin_sync.py",
+     'prefix_main = f"{RAW_BASE}/{COMMIT}/", f"{RAW_BASE}/main/"\n',
+     'prefix_main = f"{RAW_BASE}/{COMMIT}/", f"{RAW_BASE}/{LIBRARY_BRANCH}/"\n'),
+    ("utils/tests/test_skin_sync.py",
+     '        self.assertTrue(any(f"{RAW_BASE}/main/" in url for url in self.github.downloads()))\n',
+     '        self.assertTrue(any(f"{RAW_BASE}/{LIBRARY_BRANCH}/" in url for url in self.github.downloads()))\n'),
+    ("utils/tests/test_skin_sync.py",
+     '        self.assertTrue(all(f"{RAW_BASE}/main/" in url for url in self.github.downloads()))\n',
+     '        self.assertTrue(all(f"{RAW_BASE}/{LIBRARY_BRANCH}/" in url for url in self.github.downloads()))\n'),
+]
+
 # Rose 1.6 applies a mod only once it is placed in the game's files (a refresh in its settings
 # otherwise): the mods Parasite's hub adds and its custom skins are placed by
 # launcher/parasite_placement.py, right away and after game updates

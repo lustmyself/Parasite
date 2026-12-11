@@ -1,18 +1,16 @@
-name: Follow Rose releases
+name: Release Parasite
 
-# Every few hours: if Rose has a release Parasite doesn't, or main has Parasite changes
-# the latest Parasite release doesn't, rebuild Parasite (parasite/sync.py), test, build
-# the installer and publish a Parasite release. Parasite's auto-update then delivers it.
+# Every few hours: if main has Parasite changes the latest Parasite release doesn't (or
+# parasite/parasite_version.txt names a version not released yet), rebuild the tree from the
+# Rose base Parasite keeps in its own repo (the rose-base branch, Rose 1.6.3) with
+# parasite/sync.py, test, build the installer and publish a Parasite release. Parasite's
+# auto-update then delivers it. Parasite no longer follows Rose's releases.
 
 on:
   schedule:
     - cron: "17 */3 * * *"
   workflow_dispatch:
     inputs:
-      rose_tag:
-        description: "Rose tag to build (empty = latest release)"
-        required: false
-        default: ""
       dry_run:
         description: "Build and test only: no push, no release"
         type: boolean
@@ -22,14 +20,13 @@ permissions:
   contents: read
 
 concurrency:
-  group: rose-sync
+  group: parasite-release
   cancel-in-progress: false
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
   PYTHONUTF8: "1"
   PIP_DISABLE_PIP_VERSION_CHECK: "1"
-  ROSE_REPO: Alban1911/Rose
 
 jobs:
   sync:
@@ -45,72 +42,46 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Find the Rose release to follow
+      - name: Find the version to release
         id: rose
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          INPUT_TAG: ${{ inputs.rose_tag }}
           DRY_RUN: ${{ inputs.dry_run }}
         run: |
-          tag="$INPUT_TAG"
-          if [ -z "$tag" ]; then
-            tag=$(gh release view --repo "$ROSE_REPO" --json tagName --jq .tagName)
-          fi
-          if [[ ! "$tag" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::Unexpected Rose tag '$tag'"
-            exit 1
-          fi
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
           # Parasite's own version (parasite/parasite_version.txt, e.g. 2.1). Once it is
-          # released, a newer Rose release builds as the next one (2.1 -> 2.2).
+          # released, Parasite changes on main build as the next one (2.1 -> 2.2).
           version=$(tr -d ' \r\n' < parasite/parasite_version.txt)
           if [[ ! "$version" =~ ^[0-9]+\.[0-9]+$ ]]; then
             echo "::error::Unexpected Parasite version '$version'"
             exit 1
           fi
-          # reason: why this run builds a new version. rose = a Rose release Parasite
-          # hasn't built yet; commits = Parasite changes on main the release doesn't have.
-          # Empty: v$version isn't released yet (raised by hand), build it as it is.
+          # reason: commits = Parasite changes on main the release doesn't have. Empty:
+          # v$version isn't released yet (raised by hand), build it as it is.
           skip=false
           reason=""
           previous=""
           if gh release view "v$version" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
-            built_from=$(gh release view "v$version" --repo "$GITHUB_REPOSITORY" --json body --jq .body \
-              | grep -oP "github.com/$ROSE_REPO/releases/tag/\K[0-9.]+" | head -1 || true)
-            if [ "$built_from" != "$tag" ] && [ -z "$INPUT_TAG" ]; then
-              reason=rose
-            else
-              # v$version already has this Rose release. Release again only if main has
-              # commits v$version doesn't. The monthly keepalive commit (parasite/keepalive.txt)
-              # and workflow/issue-template changes (.github/) change nothing that ships.
-              if ! released=$(gh api "repos/$GITHUB_REPOSITORY/commits/v$version" --jq .sha) \
-                || ! git cat-file -e "$released^{commit}" 2> /dev/null; then
-                echo "::error::Can't find the commit release v$version was built from"
-                exit 1
-              fi
-              pending=$(git log --format='%h %s' "$released..HEAD" -- . \
-                ':(exclude)parasite/keepalive.txt' ':(exclude).github')
-              if [ -z "$pending" ]; then
-                skip=true
-              elif [ -n "$INPUT_TAG" ] && [ "$INPUT_TAG" != "$built_from" ]; then
-                echo "::warning::main has changes v$version doesn't, but v$version was built from Rose ${built_from:-?}, not $INPUT_TAG. Run without rose_tag to release them."
-                skip=true
-              else
-                reason=commits
-                echo "Parasite changes since v$version:"
-                echo "$pending"
-              fi
+            # Release again only if main has commits v$version doesn't. The monthly keepalive
+            # commit (parasite/keepalive.txt) and workflow/issue-template changes (.github/)
+            # change nothing that ships.
+            if ! released=$(gh api "repos/$GITHUB_REPOSITORY/commits/v$version" --jq .sha) \
+              || ! git cat-file -e "$released^{commit}" 2> /dev/null; then
+              echo "::error::Can't find the commit release v$version was built from"
+              exit 1
             fi
-            if [ -n "$reason" ]; then
+            pending=$(git log --format='%h %s' "$released..HEAD" -- . \
+              ':(exclude)parasite/keepalive.txt' ':(exclude).github')
+            if [ -z "$pending" ]; then
+              skip=true
+            else
+              reason=commits
+              echo "Parasite changes since v$version:"
+              echo "$pending"
               previous="$version"
               version="${version%%.*}.$(( ${version#*.} + 1 ))"
               echo "$version" > parasite/parasite_version.txt
-              if [ "$reason" = rose ]; then
-                echo "Rose $tag is new: building Parasite v$version"
-              else
-                echo "main has Parasite changes v$previous doesn't: building Parasite v$version"
-              fi
+              echo "main has Parasite changes v$previous doesn't: building Parasite v$version"
             fi
           fi
           {
@@ -122,7 +93,6 @@ jobs:
             echo "Parasite v$version is already released and main has nothing new; nothing to do"
             echo "skip=true" >> "$GITHUB_OUTPUT"
           else
-            echo "Following Rose $tag"
             echo "skip=false" >> "$GITHUB_OUTPUT"
           fi
 
@@ -131,18 +101,18 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Rebuild the Parasite tree from Rose
+      - name: Rebuild the Parasite tree from its Rose base
         if: steps.rose.outputs.skip == 'false'
         shell: bash
         env:
-          TAG: ${{ steps.rose.outputs.tag }}
           VERSION: ${{ steps.rose.outputs.version }}
         run: |
-          git fetch --no-tags "https://github.com/$ROSE_REPO.git" "refs/tags/$TAG:refs/rose/$TAG"
-          python parasite/sync.py "refs/rose/$TAG"
+          # Rose 1.6.3, kept in Parasite's own repo: nothing is read from Rose's
+          git fetch --no-tags origin "refs/heads/rose-base:refs/rose/base"
+          python parasite/sync.py refs/rose/base
           version=$(grep -oP '^APP_VERSION = "\K[^"]+' config.py)
           if [ "$version" != "$VERSION" ]; then
-            echo "::error::Expected APP_VERSION $VERSION after syncing Rose $TAG, got $version"
+            echo "::error::Expected APP_VERSION $VERSION after the sync, got $version"
             exit 1
           fi
 
@@ -232,9 +202,7 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ steps.rose.outputs.tag }}
           VERSION: ${{ steps.rose.outputs.version }}
-          REASON: ${{ steps.rose.outputs.reason }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -242,11 +210,9 @@ jobs:
           git restore assets/icon.ico 2>/dev/null || true
           git add -A
           if git diff --cached --quiet; then
-            echo "Source already matches Rose $TAG"
-          elif [ "$REASON" = commits ]; then
-            git commit -q -m "Release Parasite $VERSION"
+            echo "Source already up to date"
           else
-            git commit -q -m "Sync with Rose $TAG"
+            git commit -q -m "Release Parasite $VERSION"
           fi
           built=$(git rev-parse HEAD)
           echo "built=$built" >> "$GITHUB_OUTPUT"
@@ -280,7 +246,6 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ steps.rose.outputs.tag }}
           VERSION: ${{ steps.rose.outputs.version }}
           PREVIOUS: ${{ steps.rose.outputs.previous }}
           BUILT: ${{ steps.commit.outputs.built }}
@@ -299,7 +264,7 @@ jobs:
           Changes since v$PREVIOUS: https://github.com/$GITHUB_REPOSITORY/compare/v$PREVIOUS...v$VERSION
           "
           fi
-          notes="$name, built from [Rose $TAG](https://github.com/$ROSE_REPO/releases/tag/$TAG).
+          notes="$name, built on Rose 1.6.3 (MIT).
 
           $changes
           **Install:** download \`Parasite_Setup_$VERSION.exe\` below. Existing installs update themselves."
@@ -324,45 +289,15 @@ jobs:
             exit 1
           fi
 
-      # A failure issue is resolved once Parasite is released from that Rose release or a
-      # newer one: now (published), or already (nothing to do on a scheduled run).
-      - name: Close the failure issues this resolves
-        if: success() && inputs.dry_run != true && (steps.rose.outputs.skip == 'false' || inputs.rose_tag == '')
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ steps.rose.outputs.tag }}
-          VERSION: ${{ steps.rose.outputs.version }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
-          if ! issues=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --limit 100 \
-            --search '"Automatic update to Rose" in:title author:app/github-actions' \
-            --json number,title --jq '.[] | "\(.number)\t\(.title)"'); then
-            echo "::warning::Could not list the failure issues"
-            exit 0
-          fi
-          while IFS=$'\t' read -r number title; do
-            [ -n "$number" ] || continue
-            failed=$(sed -nE 's/^Automatic update to Rose ([0-9.]+|\?) failed$/\1/p' <<< "$title")
-            [ -n "$failed" ] || continue
-            if [ "$failed" != "?" ] && [ "$(printf '%s\n%s\n' "$failed" "$TAG" | sort -V | tail -1)" != "$TAG" ]; then
-              continue
-            fi
-            echo "Closing #$number ($title)"
-            gh issue close "$number" --repo "$GITHUB_REPOSITORY" --reason completed \
-              --comment "Resolved: Parasite v$VERSION is released, built from Rose $TAG. Run: $RUN_URL" \
-              || echo "::warning::Could not close #$number"
-          done <<< "$issues"
-
       - name: Report the failure as an issue
         if: failure() && inputs.dry_run != true
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ steps.rose.outputs.tag }}
+          VERSION: ${{ steps.rose.outputs.version }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          title="Automatic update to Rose ${TAG:-?} failed"
+          title="Release of Parasite ${VERSION:-?} failed"
           if [ -n "$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "$title in:title" --json number --jq '.[0].number')" ]; then
             echo "An issue is already open for this"
             exit 0
@@ -371,4 +306,4 @@ jobs:
 
           Run log: $RUN_URL
 
-          Most likely Rose changed code that parasite/sync.py edits. Fix parasite/sync.py (or parasite/overlay), push, then re-run this workflow."
+          Fix what failed (parasite/sync.py, parasite/overlay or the tests), push, then re-run this workflow."
