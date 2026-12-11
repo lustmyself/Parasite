@@ -1,6 +1,12 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""The default Summoner's Rift during a seasonal map (Winter Rift...), built from the player's game.
+"""The default Summoner's Rift during a seasonal map (Winter Rift...).
+
+Installed from the mod Parasite ships: TheKillerey's "Default Summoner Rift" (CC BY-NC 4.0,
+assets/parasite_maps/README.md). It edits map11.bin's seasonal map skins to link Base_SRX
+(GameData), which Rose 1.6's in-place writing places, and the player confirmed it in game
+(2.22). An older Parasite built its own mod from the player's game (below, kept for when a
+patch breaks the shipped one): its Base_SRX mapgeo fit no slot under Rose 1.6.
 
 The game picks Summoner's Rift's look (its map skin) from the server: "mapskin = Milkshake_SRS"
 in the game's log during Winter Rift 2026. Each map skin links a map container
@@ -44,7 +50,8 @@ log = get_logger()
 CATALOG_ID = "default-rift"
 NAME = "Varsayılan Sihirdar Vadisi"
 DESCRIPTION = ("Sezonluk görünüm (Kış Vadisi gibi) yerine League'in varsayılan haritası. "
-               "Parasite onu senin oyununun dosyalarından kurar; yeni yamadan sonra yeniden kur.")
+               "TheKillerey'in Default Summoner Rift modu (CC BY-NC 4.0).")
+BUNDLED = "parasite_maps/DefaultSummonerRift.fantome"
 
 MAP_WAD = "DATA/FINAL/Maps/Shipping/Map11.wad.client"
 MAP_BIN = "data/maps/shipping/map11/map11.bin"
@@ -57,7 +64,7 @@ MAP_PATH_FIELD = "mapPath"
 MAPSKIN_LINE = re.compile(r"mapskin\s*=\s*([A-Za-z0-9_]+)")
 # The map skins the game has shown Summoner's Rift with that are the default one
 DEFAULT_SKINS = {"default", "base_srx", "sr_seasonal_map"}
-# The mod's version: an installed one of another version is rebuilt (rebuild_if_outdated)
+# The version of the mod this module builds (build)
 VERSION = "1.3.0"
 # A WAD v3.4 with no files: the mod's WAD starts from it
 EMPTY_WAD = b"RW\x03\x04" + bytes(264) + struct.pack("<I", 0)
@@ -329,23 +336,34 @@ def build(game: Path, skin: str, target: Path) -> Path:
     return target
 
 
+def bundled_mod() -> Path:
+    from utils.core.paths import get_asset_path
+    return get_asset_path(BUNDLED)
+
+
+def _version_of(path: Path) -> str:
+    """The Version in a mod archive's META/info.json ("" when unreadable)."""
+    try:
+        with zipfile.ZipFile(path) as archive:
+            return str(json.loads(archive.read("META/info.json").decode("utf-8")).get("Version", ""))
+    except Exception:  # noqa: BLE001
+        return ""
+
+
+def bundled_version() -> str:
+    return _version_of(bundled_mod())
+
+
 def install(select: bool = True) -> str:
-    """Build the mod for the last seasonal map skin, add it to the maps (replacing an
-    older build) and pick it for the next game (*select*)."""
-    game = game_dir()
-    if game is None:
-        # Not where League usually is: the player shows Parasite (saved for next time)
-        from launcher import parasite_league_path
-        try:
-            game = parasite_league_path.ask()
-        except parasite_league_path.NotPicked as e:
-            return str(e)
-    skin = last_map_skin(game)
-    if skin is None:
-        return "Sezonluk harita görülmedi: önce bir Sihirdar Vadisi maçına (antrenman da olur) gir, sonra tekrar dene"
+    """Add the shipped mod to the maps (replacing an older one) and pick it for the next
+    game (*select*)."""
+    source = bundled_mod()
+    if not source.is_file():
+        return "Varsayılan harita Parasite'ta bulunamadı"
     work = Path(tempfile.mkdtemp(prefix="parasite-default-rift-"))
     try:
-        target = build(game, skin, work / "Default Rift.fantome")
+        target = work / "Default Rift.fantome"  # its id stays the one older Parasites gave it
+        shutil.copyfile(source, target)
         from launcher import parasite_maps
         for old in parasite_maps.installed():
             if old["name"] == NAME:
@@ -354,11 +372,9 @@ def install(select: bool = True) -> str:
         fresh = next((m for m in parasite_maps.installed() if m["name"] == NAME), None)
         if fresh is not None and select:
             parasite_maps.select(fresh["id"])
-        return f"{NAME} kuruldu ve seçildi ({skin} yerine)"
-    except DefaultRiftError as e:
-        return str(e)
+        return f"{NAME} kuruldu" + (" ve seçildi" if select else "")
     except Exception as e:  # noqa: BLE001
-        log.warning(f"[DefaultRift] Could not build the default Rift: {e}")
+        log.warning(f"[DefaultRift] Could not install the default Rift: {e}")
         return "Varsayılan harita kurulamadı"
     finally:
         shutil.rmtree(work, ignore_errors=True)
@@ -372,28 +388,24 @@ def installed_version() -> Optional[Tuple[str, bool]]:
     if chosen is None:
         return None
     entry = next((e for e in storage.list_mods_for_category(parasite_maps.CATEGORY) if e["id"] == chosen["id"]), None)
-    version = ""
-    try:
-        with zipfile.ZipFile(parasite_maps._mod_path(storage, entry)) as archive:
-            version = str(json.loads(archive.read("META/info.json").decode("utf-8")).get("Version", ""))
-    except Exception:  # noqa: BLE001 - unreadable: rebuilt
-        pass
+    version = _version_of(parasite_maps._mod_path(storage, entry)) if entry is not None else ""
     return version, bool(chosen["selected"])
 
 
 def rebuild_if_outdated() -> None:
-    """Rebuild an installed mod an older Parasite built (1.3.0: the geometry by mapPath, which
-    Rose 1.6's in-place writing can place) from the player's game."""
+    """Replace an installed default Rift that is not the shipped mod's version (one an older
+    Parasite built, which Rose 1.6 could not place) with the shipped mod."""
     try:
         found = installed_version()
-        if found is None or found[0] == VERSION:
+        wanted = bundled_version()
+        if found is None or not wanted or found[0] == wanted:
             return
-        log.info(f"[DefaultRift] Rebuilding the default Rift (installed {found[0] or '?'}, now {VERSION})")
+        log.info(f"[DefaultRift] Replacing the default Rift (installed {found[0] or '?'}, shipped {wanted})")
         log.info(f"[DefaultRift] {install(select=found[1])}")
     except Exception as e:  # noqa: BLE001
         log.warning(f"[DefaultRift] Could not rebuild the default Rift: {e}")
 
 
 def catalog_item() -> dict:
-    return {"id": CATALOG_ID, "name": NAME, "description": DESCRIPTION, "author": "Parasite",
+    return {"id": CATALOG_ID, "name": NAME, "description": DESCRIPTION, "author": "TheKillerey",
             "preview": "", "build": True}

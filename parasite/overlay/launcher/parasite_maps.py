@@ -50,13 +50,23 @@ def _storage():
     return ModStorageService()
 
 
+SUMMONERS_RIFT = 11
+
+
+def _saved_choice() -> Optional[str]:
+    """The saved map mod: Summoner's Rift's (Rose 1.6 saves one per map, "maps"), else the one
+    an older Parasite saved for every map ("map")."""
+    from utils.core.mod_historic import get_historic_map_mods, get_historic_mod
+    picks = get_historic_map_mods()
+    value = picks.get(SUMMONERS_RIFT) or next(iter(picks.values()), None) or get_historic_mod("map")
+    return value.replace("\\", "/") if isinstance(value, str) and value else None
+
+
 def _selected() -> Optional[str]:
     """The saved choice, as the id the listing gives the mod: a choice saved under another of
     its names (an older Parasite's folder, "<dir>/<name>") is the mod's identity now."""
     try:
-        from utils.core.mod_historic import get_historic_mod
-        value = get_historic_mod("map")
-        value = value.replace("\\", "/") if isinstance(value, str) and value else None
+        value = _saved_choice()
     except Exception:  # noqa: BLE001
         return None
     if value:
@@ -257,21 +267,52 @@ def listing() -> dict:
 
 # ---- actions ----
 
+def _map_of(map_id: str) -> int:
+    """The map a map mod is for (Summoner's Rift when its files don't say)."""
+    try:
+        storage = _storage()
+        saved = storage.saved_mod(map_id)
+        on_map = storage.map_of(saved) if saved is not None else None
+    except Exception:  # noqa: BLE001
+        on_map = None
+    return on_map if isinstance(on_map, int) and not isinstance(on_map, bool) else SUMMONERS_RIFT
+
+
+def _forget_picks(maps) -> None:
+    """Drop the injection's current pick of these maps: the next game takes the saved choice
+    (the client restores it at champion select)."""
+    if _state is None:
+        return
+    picks = getattr(_state, "selected_map_mods", None)
+    if isinstance(picks, dict):
+        kept = {k: v for k, v in picks.items() if k not in maps}
+        if kept != picks:
+            _state.selected_map_mods = kept
+    else:  # a state that holds one map mod only
+        _state.selected_map_mod = None
+
+
 def select(map_id: Optional[str]) -> str:
-    """The map the next game uses (None: League's own)."""
-    from utils.core.mod_historic import clear_historic_mod, write_historic_mod
+    """The map the next game uses (None: League's own). Saved as Rose 1.6 does, one per map:
+    a choice saved only under the old "map" key was dropped by the next game's injection, and
+    the hub went back to League's own."""
+    from utils.core.mod_historic import (clear_historic_map_mod, clear_historic_mod, get_historic_map_mods,
+                                         write_historic_map_mod)
     if not map_id:
+        maps = set(get_historic_map_mods()) | {SUMMONERS_RIFT}
+        for on_map in maps:
+            clear_historic_map_mod(on_map)
         clear_historic_mod("map")
-        if _state is not None:
-            _state.selected_map_mod = None
+        _forget_picks(maps)
         return "Harita: League'in kendi haritası"
     entry = next((m for m in installed() if m["id"] == map_id), None)
     if entry is None:
         return "Bu harita artık yok"
-    write_historic_mod("map", map_id)
-    if _state is not None:
-        _state.selected_map_mod = None  # the injection takes the saved choice at the next game
-    log.info(f"[Maps] Map skin for the next game: {map_id}")
+    on_map = _map_of(map_id)
+    write_historic_map_mod(on_map, map_id)
+    clear_historic_mod("map")
+    _forget_picks({on_map})
+    log.info(f"[Maps] Map skin for the next game: {map_id} (map {on_map})")
     return f"Sonraki maçta harita: {entry['name']}"
 
 

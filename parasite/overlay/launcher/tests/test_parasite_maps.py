@@ -47,7 +47,14 @@ class StorageTests(unittest.TestCase):
         p = patch("utils.core.mod_historic.clear_historic_mod", side_effect=lambda kind: self.saved.pop(kind, None))
         p.start()
         self.addCleanup(p.stop)
-        self.state = SimpleNamespace(selected_map_mod={"mod_name": "old"})
+        self.maps = {}
+        for name, effect in (("get_historic_map_mods", lambda: dict(self.maps)),
+                             ("write_historic_map_mod", self.maps.__setitem__),
+                             ("clear_historic_map_mod", lambda m: self.maps.pop(m, None))):
+            p = patch(f"utils.core.mod_historic.{name}", side_effect=effect)
+            p.start()
+            self.addCleanup(p.stop)
+        self.state = SimpleNamespace(selected_map_mods={11: {"mod_name": "old"}, 12: {"mod_name": "aram"}})
         parasite_maps.attach_state(self.state)
         self.addCleanup(parasite_maps.attach_state, None)
 
@@ -113,12 +120,22 @@ class StorageTests(unittest.TestCase):
     def test_picking_a_map_saves_it_for_the_next_game(self):
         self._upload()
         map_id = parasite_maps.installed()[0]["id"]
+        self.saved["map"] = "maps/older"
         parasite_maps.select(map_id)
-        self.assertEqual(self.saved["map"], map_id)
-        self.assertIsNone(self.state.selected_map_mod)
+        # saved for its map, as the injection keeps it (the old every-map key goes)
+        self.assertEqual(self.maps, {11: map_id})
+        self.assertNotIn("map", self.saved)
+        # the current pick of that map is dropped: the next game takes the saved one
+        self.assertEqual(self.state.selected_map_mods, {12: {"mod_name": "aram"}})
         self.assertTrue(parasite_maps.installed()[0]["selected"])
         parasite_maps.select(None)
-        self.assertNotIn("map", self.saved)
+        self.assertEqual(self.maps, {})
+
+    def test_a_choice_an_older_parasite_saved_still_shows(self):
+        self._upload()
+        map_id = parasite_maps.installed()[0]["id"]
+        self.saved["map"] = map_id
+        self.assertTrue(parasite_maps.installed()[0]["selected"])
 
     def test_a_deleted_map_is_no_longer_picked(self):
         self._upload()
@@ -126,7 +143,7 @@ class StorageTests(unittest.TestCase):
         parasite_maps.select(map_id)
         parasite_maps.delete(map_id)
         self.assertEqual(parasite_maps.installed(), [])
-        self.assertNotIn("map", self.saved)
+        self.assertEqual(self.maps, {})
 
     def test_a_catalog_map_with_the_wrong_hash_is_not_installed(self):
         data = self._zip_bytes()
