@@ -3,6 +3,7 @@ import struct
 import tempfile
 import unittest
 import zipfile
+from unittest import mock
 from pathlib import Path
 
 from launcher.parasite_rift_propbin import HASH, MAP, POINTER, Bin, Embed, Entry, Field, Value, build, fnv1a_lower
@@ -21,10 +22,15 @@ def _map(pairs) -> Value:
                  HASH, HASH)
 
 
-def _container(path: str, terrain: str, pairs) -> Entry:
-    return Entry(fnv1a_lower("MapContainer"), fnv1a_lower(path),
-                 [Field(NAME_FIELD, Value.string(path)), Field(TERRAIN_FIELD, Value.string(terrain)),
-                  Field(PLACED, _map(pairs))])
+MAP_PATH = fnv1a_lower("mapPath")
+
+
+def _container(path: str, terrain: str, pairs, map_path: bool = True) -> Entry:
+    fields = [Field(NAME_FIELD, Value.string(path)), Field(TERRAIN_FIELD, Value.string(terrain)),
+              Field(PLACED, _map(pairs))]
+    if map_path:
+        fields.insert(1, Field(MAP_PATH, Value.string(path)))
+    return Entry(fnv1a_lower("MapContainer"), fnv1a_lower(path), fields)
 
 
 def _material(path: str, text: str, kind: str = "StaticMaterialDef") -> Entry:
@@ -81,6 +87,8 @@ class MaterialsTest(unittest.TestCase):
         fields = {f.name_hash: f.value for f in container.fields}
         self.assertEqual(fields[NAME_FIELD].v, SEASONAL)
         self.assertEqual(fields[TERRAIN_FIELD].v, "Milkshake_SRS.tex")
+        # the game loads the default map's own mapgeo
+        self.assertEqual(fields[MAP_PATH].v, rift.DEFAULT_CONTAINER)
         pairs = [(struct.unpack("<I", k.v)[0], struct.unpack("<I", v.v)[0]) for k, v in fields[PLACED].v]
         # the seasonal keys in their order with the default values, then the default-only keys
         self.assertEqual(pairs, [(5, 55), (1, 10), (2, 20), (9, 90)])
@@ -130,27 +138,42 @@ class GameTest(unittest.TestCase):
     def test_no_logs_no_map_skin(self):
         self.assertIsNone(rift.last_map_skin(self.game))
 
-    def _wad(self):
+    def _wad(self, base: bytes = BASE, winter: bytes = WINTER):
         skin = Entry(fnv1a_lower("MapSkin"), fnv1a_lower(rift.MAP_SKIN.format("Milkshake_SRS")),
                      [Field(fnv1a_lower("mMapContainerLink"), Value.string(SEASONAL))])
         wad = ModWad(rift.EMPTY_WAD)
         wad.put_path(rift.MAP_BIN, build([skin]))
         wad.put_path(rift.GEOMETRY.format("base_srx"), b"default geometry")
         wad.put_path(rift.GEOMETRY.format("milkshake_srs"), b"winter geometry")
-        wad.put_path(rift.MATERIALS.format("base_srx"), BASE)
-        wad.put_path(rift.MATERIALS.format("milkshake_srs"), WINTER)
+        wad.put_path(rift.MATERIALS.format("base_srx"), base)
+        wad.put_path(rift.MATERIALS.format("milkshake_srs"), winter)
         path = self.game / rift.MAP_WAD
         path.parent.mkdir(parents=True)
         path.write_bytes(wad.to_bytes())
 
-    def test_the_mod_carries_the_default_map_under_the_seasonal_names(self):
-        self._wad()
+    def _built(self) -> GameWad:
         target = rift.build(self.game, "Milkshake_SRS", self.root / "out" / "Default Rift.fantome")
         with zipfile.ZipFile(target) as archive:
             self.assertIn("META/info.json", archive.namelist())
             inner = self.root / "inner.wad.client"
             inner.write_bytes(archive.read("WAD/Map11.wad.client"))
-        mod = GameWad(inner)
+        return GameWad(inner)
+
+    def test_the_seasonal_container_loads_the_game_s_default_geometry(self):
+        self._wad()
+        mod = self._built()
+        # no mapgeo: the game's own Base_SRX one is loaded (it fits no seasonal slot)
+        self.assertFalse(mod.has_path(rift.GEOMETRY.format("milkshake_srs")))
+        self.assertFalse(mod.has_path(rift.GEOMETRY.format("base_srx")))
+        materials = _entries(mod.read_path(rift.MATERIALS.format("milkshake_srs")))
+        fields = {f.name_hash: f.value for f in materials[fnv1a_lower(SEASONAL)].fields}
+        self.assertEqual(fields[MAP_PATH].v, rift.DEFAULT_CONTAINER)
+
+    def test_a_container_without_a_map_path_carries_the_default_geometry(self):
+        base = build([_container(rift.DEFAULT_CONTAINER, "Base_SRX.tex", [(1, 10)], map_path=False)])
+        winter = build([_container(SEASONAL, "Milkshake_SRS.tex", [(1, 11)], map_path=False)])
+        self._wad(base, winter)
+        mod = self._built()
         self.assertEqual(mod.read_path(rift.GEOMETRY.format("milkshake_srs")), b"default geometry")
         materials = _entries(mod.read_path(rift.MATERIALS.format("milkshake_srs")))
         self.assertIn(fnv1a_lower(SEASONAL), materials)
@@ -165,6 +188,22 @@ class GameTest(unittest.TestCase):
     def test_a_game_without_the_map_file_is_refused(self):
         with self.assertRaises(rift.DefaultRiftError):
             rift.build(self.game, "Milkshake_SRS", self.root / "x.fantome")
+
+class RebuildTest(unittest.TestCase):
+    def _run(self, found):
+        with mock.patch.object(rift, "installed_version", return_value=found), \
+                mock.patch.object(rift, "install", return_value="ok") as install:
+            rift.rebuild_if_outdated()
+        return install
+
+    def test_an_older_build_is_rebuilt_keeping_its_choice(self):
+        self._run(("1.2.0", True)).assert_called_once_with(select=True)
+        self._run(("", False)).assert_called_once_with(select=False)
+
+    def test_the_current_build_or_none_is_left_alone(self):
+        self._run((rift.VERSION, True)).assert_not_called()
+        self._run(None).assert_not_called()
+
 
 if __name__ == "__main__":
     unittest.main()

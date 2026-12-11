@@ -1232,6 +1232,15 @@ EDITS += [
      "    except Exception as e:  # noqa: BLE001\n"
      "        log.debug(f\"[Placement] Not started: {e}\")\n"),
     ("Parasite.spec", "    'launcher.parasite_share',\n", "    'launcher.parasite_share',\n    'launcher.parasite_placement',\n"),
+    # The saved map/font refused at startup while unplaced are selected again once placed
+    ("pengu/core/skin_monitor.py",
+     "        # Set message handler on WebSocket server\n",
+     "        try:\n"
+     "            from launcher import parasite_placement\n"
+     "            parasite_placement.attach_handler(self.message_handler)\n"
+     "        except Exception:  # noqa: BLE001\n"
+     "            pass\n"
+     "        # Set message handler on WebSocket server\n"),
 ]
 
 # Reveal's counters board in the hub (launcher/parasite_counters.py, imported by parasite_auto)

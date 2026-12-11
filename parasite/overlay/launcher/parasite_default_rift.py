@@ -15,7 +15,10 @@ for, and a newer game fails on them. This builds the same files from the player'
 they always match the patch (checked: from the 16.6 files it gives TheKillerey's 16.6 materials
 byte for byte):
 
-- <seasonal>.mapgeo: Base_SRX's mapgeo, as the game stores it;
+- the geometry: the seasonal MapContainer's mapPath (the mapgeo the game loads) names
+  Base_SRX's, which the game already has. Rose 1.6 writes mods into the game's own slots, and
+  Base_SRX's mapgeo is bigger than the seasonal one's slot: shipped under the seasonal name, it
+  was left out. Only a container without a mapPath ships Base_SRX's mapgeo under the seasonal name;
 - <seasonal>.materials.bin: Base_SRX's entries, in their order, but its MapContainer is the
   seasonal one, whose placeables map takes Base_SRX's values (and keeps the keys only the
   seasonal map has); then every seasonal entry Base_SRX has none of (materials, placeables,
@@ -50,9 +53,12 @@ MATERIALS = "data/maps/mapgeometry/map11/{}.materials.bin"
 DEFAULT_CONTAINER = "Maps/MapGeometry/Map11/Base_SRX"
 MAP_SKIN = "Maps/Shipping/Map11/MapSkins/{}"
 MAP_CONTAINER_TYPE = "MapContainer"
+MAP_PATH_FIELD = "mapPath"
 MAPSKIN_LINE = re.compile(r"mapskin\s*=\s*([A-Za-z0-9_]+)")
 # The map skins the game has shown Summoner's Rift with that are the default one
 DEFAULT_SKINS = {"default", "base_srx", "sr_seasonal_map"}
+# The mod's version: an installed one of another version is rebuilt (rebuild_if_outdated)
+VERSION = "1.3.0"
 # A WAD v3.4 with no files: the mod's WAD starts from it
 EMPTY_WAD = b"RW\x03\x04" + bytes(264) + struct.pack("<I", 0)
 
@@ -177,8 +183,13 @@ def _placed(entry):
 
 def _merged_container(base_entry, seasonal_entry):
     """The seasonal MapContainer whose maps take Base_SRX's values (keys only the seasonal one
-    has stay, Base_SRX's other keys come after them)."""
-    from launcher.parasite_rift_propbin import MAP
+    has stay, Base_SRX's other keys come after them), and whose mapPath is Base_SRX's."""
+    from launcher.parasite_rift_propbin import MAP, STRING, fnv1a_lower
+    map_path = fnv1a_lower(MAP_PATH_FIELD)
+    base_path = next((f.value for f in base_entry.fields if f.name_hash == map_path and f.value.ty == STRING), None)
+    for field in seasonal_entry.fields:
+        if field.name_hash == map_path and field.value.ty == STRING and base_path is not None:
+            field.value = base_path
     base_maps = {f.name_hash: f.value for f in base_entry.fields if f.value.ty == MAP}
     for field in seasonal_entry.fields:
         base = base_maps.get(field.name_hash)
@@ -254,6 +265,20 @@ def merged_materials(base: bytes, seasonal: bytes, container: str) -> bytes:
     return _rebuilt(base_head, types, blobs, base_tail)
 
 
+def points_at_default_geometry(materials: bytes, container: str) -> bool:
+    """Whether the container in *materials* loads Base_SRX's mapgeo (its mapPath)."""
+    from launcher.parasite_rift_propbin import STRING, fnv1a_lower
+    container_type, wanted = fnv1a_lower(MAP_CONTAINER_TYPE), fnv1a_lower(container)
+    map_path = fnv1a_lower(MAP_PATH_FIELD)
+    _head, types, entries, _tail = _entries(materials)
+    for type_hash, (start, end, path_hash) in zip(types, entries):
+        if type_hash == container_type and path_hash == wanted:
+            entry = _parse_entry(materials, type_hash, start, end)
+            return any(f.name_hash == map_path and f.value.ty == STRING
+                       and str(f.value.v).lower() == DEFAULT_CONTAINER.lower() for f in entry.fields)
+    return False
+
+
 # ---- the mod ----
 
 def build(game: Path, skin: str, target: Path) -> Path:
@@ -282,12 +307,15 @@ def build(game: Path, skin: str, target: Path) -> Path:
     source = FileSource(wad_path)
     try:
         mod = ModWad(EMPTY_WAD)
-        mod.add(wad.stored_file(GEOMETRY.format(base_name), source, name_hash=path_hash(GEOMETRY.format(name))))
+        if points_at_default_geometry(materials, container):
+            log.info("[DefaultRift] The seasonal container loads Base_SRX's mapgeo (mapPath)")
+        else:
+            mod.add(wad.stored_file(GEOMETRY.format(base_name), source, name_hash=path_hash(GEOMETRY.format(name))))
         mod.put_path(MATERIALS.format(name), materials)
         info = {
             "Name": NAME,
             "Author": "Parasite (TheKillerey'in Default Rift yöntemiyle)",
-            "Version": "1.2.0",
+            "Version": VERSION,
             "Description": f"{skin} yerine varsayılan Sihirdar Vadisi, oyunun kendi dosyalarından",
         }
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -301,9 +329,9 @@ def build(game: Path, skin: str, target: Path) -> Path:
     return target
 
 
-def install() -> str:
+def install(select: bool = True) -> str:
     """Build the mod for the last seasonal map skin, add it to the maps (replacing an
-    older build) and pick it for the next game."""
+    older build) and pick it for the next game (*select*)."""
     game = game_dir()
     if game is None:
         # Not where League usually is: the player shows Parasite (saved for next time)
@@ -324,7 +352,7 @@ def install() -> str:
                 parasite_maps.delete(old["id"])
         parasite_maps.import_file(target, display_name=NAME)
         fresh = next((m for m in parasite_maps.installed() if m["name"] == NAME), None)
-        if fresh is not None:
+        if fresh is not None and select:
             parasite_maps.select(fresh["id"])
         return f"{NAME} kuruldu ve seçildi ({skin} yerine)"
     except DefaultRiftError as e:
@@ -334,6 +362,36 @@ def install() -> str:
         return "Varsayılan harita kurulamadı"
     finally:
         shutil.rmtree(work, ignore_errors=True)
+
+
+def installed_version() -> Optional[Tuple[str, bool]]:
+    """(the installed mod's version, whether it is picked), or None when it is not installed."""
+    from launcher import parasite_maps
+    storage = parasite_maps._storage()
+    chosen = next((m for m in parasite_maps.installed() if m["name"] == NAME), None)
+    if chosen is None:
+        return None
+    entry = next((e for e in storage.list_mods_for_category(parasite_maps.CATEGORY) if e["id"] == chosen["id"]), None)
+    version = ""
+    try:
+        with zipfile.ZipFile(parasite_maps._mod_path(storage, entry)) as archive:
+            version = str(json.loads(archive.read("META/info.json").decode("utf-8")).get("Version", ""))
+    except Exception:  # noqa: BLE001 - unreadable: rebuilt
+        pass
+    return version, bool(chosen["selected"])
+
+
+def rebuild_if_outdated() -> None:
+    """Rebuild an installed mod an older Parasite built (1.3.0: the geometry by mapPath, which
+    Rose 1.6's in-place writing can place) from the player's game."""
+    try:
+        found = installed_version()
+        if found is None or found[0] == VERSION:
+            return
+        log.info(f"[DefaultRift] Rebuilding the default Rift (installed {found[0] or '?'}, now {VERSION})")
+        log.info(f"[DefaultRift] {install(select=found[1])}")
+    except Exception as e:  # noqa: BLE001
+        log.warning(f"[DefaultRift] Could not rebuild the default Rift: {e}")
 
 
 def catalog_item() -> dict:

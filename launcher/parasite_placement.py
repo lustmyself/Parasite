@@ -28,6 +28,7 @@ BUSY_PHASES = ("ChampSelect", "GameStart", "InProgress", "Reconnect")
 
 _manager = None  # Rose's InjectionManager
 _state = None
+_handler = None  # the client plugins' MessageHandler: selects saved mods again once placed
 _lock = threading.Lock()  # one placement at a time
 _queue: List[Path] = []
 _queue_lock = threading.Lock()
@@ -43,6 +44,24 @@ def attach(injection_manager, state) -> None:
         return
     _started = True
     threading.Thread(target=_run, daemon=True, name="ParasitePlacement").start()
+
+
+def attach_handler(handler) -> None:
+    """pengu/core/skin_monitor.py: the saved map, font... picked before they were placed were
+    refused at startup ("needs a refresh"); once placed, they are selected again through it."""
+    global _handler
+    _handler = handler
+
+
+def _restore_selection() -> None:
+    handler = _handler
+    if handler is None:
+        return
+    try:
+        handler._restore_saved_selection()
+        log.info("[Placement] Saved mod selection restored")
+    except Exception as e:  # noqa: BLE001 - the client's mod wheel restores it when opened
+        log.debug(f"[Placement] Could not restore the saved selection: {e}")
 
 
 def _backend():
@@ -107,7 +126,8 @@ def _wanted() -> List[Path]:
 
 def place(path: Path) -> Optional[bool]:
     """Place one mod now when it needs it. True: placed (or already was), False: it cannot be
-    applied to this game version, None: not now (busy, no game folder): tried again later."""
+    applied to this game version, None: not now (busy, no game folder): tried again later.
+    A mod placed by this call is added to _placed_now."""
     backend = _backend()
     if backend is None or _busy():
         return None
@@ -130,11 +150,22 @@ def place(path: Path) -> Optional[bool]:
             return False
         log.info(f"[Placement] Placed {path.name} in {time.monotonic() - started:.1f}s"
                  + (f", left out: {len(result.left_out)}" if result.left_out else ""))
+        _placed_now.append(path)
         return True
+
+
+_placed_now: List[Path] = []
 
 
 def _run() -> None:
     time.sleep(20)  # let startup finish first
+    while _busy():  # rebuilding reads the map's WAD: not while it is being written
+        time.sleep(30)
+    try:
+        from launcher import parasite_default_rift
+        parasite_default_rift.rebuild_if_outdated()
+    except Exception as e:  # noqa: BLE001
+        log.warning(f"[Placement] Default Rift check failed: {e}")
     last_check = 0.0
     while True:
         _wake.wait(timeout=30)
@@ -145,9 +176,12 @@ def _run() -> None:
             last_check = time.monotonic()
             todo += [p for p in _wanted() if p not in todo]
         later = []
+        _placed_now.clear()
         for path in todo:
             if place(path) is None:
                 later.append(path)
+        if _placed_now:
+            _restore_selection()
         if later:
             with _queue_lock:
                 _queue.extend(p for p in later if p not in _queue)

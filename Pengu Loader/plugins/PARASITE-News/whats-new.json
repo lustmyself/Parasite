@@ -1,9 +1,11 @@
 {
-  "version": "2.22",
+  "version": "2.23",
   "en": [
-    "Parasite no longer depends on Rose: skins are downloaded from Parasite's own library, and Parasite is built and released on its own"
+    "Default Summoner's Rift works again: the map loads the game's own default geometry, and an older build is rebuilt by itself",
+    "A map or font picked in the hub is selected again once it is ready for the game version"
   ],
   "tr": [
-    "Parasite artık Rose'a bağlı değil: skinler Parasite'ın kendi kütüphanesinden iniyor, Parasite kendi başına derlenip yayınlanıyor"
+    "Varsayılan Sihirdar Vadisi yeniden çalışıyor: harita oyunun kendi varsayılan zeminini yüklüyor, eski kurulum kendiliğinden yenileniyor",
+    "Hub'da seçilen harita ya da font, oyun sürümüne hazırlanınca yeniden seçiliyor"
   ]
 }
