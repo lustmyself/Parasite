@@ -106,6 +106,11 @@ class PenguSkinMonitorThread(threading.Thread):
             port=self.port,
         )
         
+        try:
+            from launcher import parasite_placement
+            parasite_placement.attach_handler(self.message_handler)
+        except Exception:  # noqa: BLE001
+            pass
         # Set message handler on WebSocket server
         self.websocket_server.message_handler = self.message_handler.handle_message
 
