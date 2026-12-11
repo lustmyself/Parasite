@@ -111,10 +111,9 @@ def _wanted() -> List[Path]:
     # The map and font picked in the hub: saved choices, read by the injection at the game
     try:
         from injection.mods.storage import ModStorageService
-        from utils.core.mod_historic import get_historic_mod
+        from utils.core.mod_historic import get_historic_map_mods, get_historic_mod
         storage = ModStorageService()
-        for kind in ("map", "font"):
-            value = get_historic_mod(kind)
+        for value in [*get_historic_map_mods().values(), get_historic_mod("map"), get_historic_mod("font")]:
             saved = storage.saved_mod(value.replace("\\", "/")) if isinstance(value, str) and value else None
             path = saved.parasite_copy if saved is not None else None
             if path is not None and path not in paths:

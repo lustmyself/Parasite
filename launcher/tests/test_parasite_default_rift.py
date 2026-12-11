@@ -190,19 +190,31 @@ class GameTest(unittest.TestCase):
             rift.build(self.game, "Milkshake_SRS", self.root / "x.fantome")
 
 class RebuildTest(unittest.TestCase):
-    def _run(self, found):
+    def _run(self, found, shipped="16.23.2"):
         with mock.patch.object(rift, "installed_version", return_value=found), \
+                mock.patch.object(rift, "bundled_version", return_value=shipped), \
                 mock.patch.object(rift, "install", return_value="ok") as install:
             rift.rebuild_if_outdated()
         return install
 
-    def test_an_older_build_is_rebuilt_keeping_its_choice(self):
+    def test_an_older_build_is_replaced_keeping_its_choice(self):
         self._run(("1.2.0", True)).assert_called_once_with(select=True)
         self._run(("", False)).assert_called_once_with(select=False)
 
-    def test_the_current_build_or_none_is_left_alone(self):
-        self._run((rift.VERSION, True)).assert_not_called()
+    def test_the_shipped_version_or_none_is_left_alone(self):
+        self._run(("16.23.2", True)).assert_not_called()
         self._run(None).assert_not_called()
+        self._run(("1.2.0", True), shipped="").assert_not_called()
+
+
+class BundledTest(unittest.TestCase):
+    def test_parasite_ships_the_default_rift_with_its_version(self):
+        import json as _json
+        path = Path(__file__).resolve().parents[2] / "assets" / rift.BUNDLED
+        with zipfile.ZipFile(path) as archive:
+            info = _json.loads(archive.read("META/info.json").decode("utf-8"))
+        self.assertEqual(info["Author"], "TheKillerey")
+        self.assertTrue(info["Version"])
 
 
 if __name__ == "__main__":
