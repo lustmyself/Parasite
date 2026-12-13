@@ -630,7 +630,10 @@ class SkinSync:
         on_disk, empty = self.scan()
         self._remove_stale_temps(on_disk)
         todo, unresolved = self.plan(manifest, state, on_disk)
+        from utils.download.parasite_skin_bundle import prefetch  # Parasite: one archive first
+        todo, bundled = prefetch(self, manifest, state, todo)
         result = self.download(manifest, state, todo)
+        result.downloaded += bundled
         if unresolved:
             result.pending.extend(unresolved)
             result.failed += len(unresolved)
