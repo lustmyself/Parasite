@@ -1,9 +1,9 @@
 {
-  "version": "2.25",
+  "version": "2.26",
   "en": [
-    "A first start downloads the skin library as one file instead of 11,000 small ones: much faster on slow connections, and an interrupted download resumes"
+    "The one-time scan of the game's files (on a new PC and after a League patch) reads at low disk priority, so the League client no longer slows down while it runs"
   ],
   "tr": [
-    "İlk açılışta skin kütüphanesi 11.000 küçük dosya yerine tek paket olarak iniyor: yavaş internette çok daha hızlı, yarıda kalırsa kaldığı yerden devam ediyor"
+    "Oyun dosyalarının tek seferlik taraması (yeni bilgisayarda ve League yamasından sonra) artık düşük disk önceliğiyle çalışıyor, tarama sürerken League client'ı yavaşlamıyor"
   ]
 }

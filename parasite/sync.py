@@ -1232,6 +1232,18 @@ EDITS += [
      "        result.downloaded += bundled\n"),
 ]
 
+# The background game index reads every game WAD (a few GB) once per game version, while the
+# client is open on a new PC: at low I/O priority, so the client is served first
+EDITS += [
+    ("injection/core/backend.py",
+     "                shared_game_index(self.final_dir, index_dir()).warm(\n"
+     "                    lambda: self._closing or _files_busy() or self.store.applied())\n",
+     "                from utils.system.parasite_background import low_io_priority  # Parasite\n"
+     "                with low_io_priority():\n"
+     "                    shared_game_index(self.final_dir, index_dir()).warm(\n"
+     "                        lambda: self._closing or _files_busy() or self.store.applied())\n"),
+]
+
 # Rose 1.6 applies a mod only once it is placed in the game's files (a refresh in its settings
 # otherwise): the mods Parasite's hub adds and its custom skins are placed by
 # launcher/parasite_placement.py, right away and after game updates

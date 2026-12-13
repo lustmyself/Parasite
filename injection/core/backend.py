@@ -531,8 +531,10 @@ class WadAlignBackend:
             try:
                 if self.store.applied() or _game_may_run():
                     return
-                shared_game_index(self.final_dir, index_dir()).warm(
-                    lambda: self._closing or _files_busy() or self.store.applied())
+                from utils.system.parasite_background import low_io_priority  # Parasite
+                with low_io_priority():
+                    shared_game_index(self.final_dir, index_dir()).warm(
+                        lambda: self._closing or _files_busy() or self.store.applied())
             except Exception as e:  # noqa: BLE001 - the builds index what they need themselves
                 log.debug(f"[BACKEND] Indexing the game's objects stopped: {e}")
 
