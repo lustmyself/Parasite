@@ -3,6 +3,8 @@
 # file, and the skins commit), which utils/download/skin_sync.py reads on players' PCs.
 # Once a day this copies new skins from LeagueSkins into the "skins" branch. If LeagueSkins is
 # gone or unreachable, nothing changes: players keep downloading the library from here.
+# It also keeps skins-library.zip (the whole library, one file) on the "skins-library" pre-release
+# up to date: a first start takes that instead of ~11000 requests (utils/download/parasite_skin_bundle.py).
 name: Skin library
 
 on:
@@ -23,7 +25,7 @@ env:
 jobs:
   mirror:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     permissions:
       contents: write # push the skins and skins-manifest branches
     steps:
@@ -105,3 +107,31 @@ jobs:
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
             commit -q -m "Manifest of ${COMMIT}"
           git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" skins-manifest
+
+      - name: Publish the library archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          COMMIT: ${{ steps.copy.outputs.commit }}
+        run: |
+          set -euo pipefail
+          if [ ! -d library ]; then  # LeagueSkins was unreachable: the branch as it is
+            git clone -q --depth 1 --branch skins "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" library
+          fi
+          COMMIT=${COMMIT:-$(git -C library rev-parse HEAD)}
+          # The release's notes name the commit its archive holds
+          listed=$(gh release view skins-library -R "$REPO" --json body,assets \
+            -q 'select(any(.assets[]; .name == "skins-library.zip")) | .body' 2>/dev/null || true)
+          if [ "$listed" = "$COMMIT" ]; then
+            echo "The archive already holds $COMMIT"
+            exit 0
+          fi
+          git -C library archive --format=zip -0 -o ../skins-library.zip "$COMMIT" skins classic resources
+          ls -l skins-library.zip
+          if ! gh release view skins-library -R "$REPO" >/dev/null 2>&1; then
+            # A pre-release, never "latest": the auto-update reads releases/latest
+            gh release create skins-library -R "$REPO" --target skins --prerelease --latest=false \
+              --title "Skin kütüphanesi" --notes "$COMMIT"
+          fi
+          gh release upload skins-library skins-library.zip -R "$REPO" --clobber
+          gh release edit skins-library -R "$REPO" --notes "$COMMIT"

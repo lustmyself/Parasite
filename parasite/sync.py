@@ -1219,6 +1219,19 @@ EDITS += [
      '        self.assertTrue(all(f"{RAW_BASE}/{LIBRARY_BRANCH}/" in url for url in self.github.downloads()))\n'),
 ]
 
+# A first start downloads the whole library (~11000 files): one archive from the "skins-library"
+# release instead of one request per file (utils/download/parasite_skin_bundle.py)
+EDITS += [
+    ("utils/download/skin_sync.py",
+     "        todo, unresolved = self.plan(manifest, state, on_disk)\n"
+     "        result = self.download(manifest, state, todo)\n",
+     "        todo, unresolved = self.plan(manifest, state, on_disk)\n"
+     "        from utils.download.parasite_skin_bundle import prefetch  # Parasite: one archive first\n"
+     "        todo, bundled = prefetch(self, manifest, state, todo)\n"
+     "        result = self.download(manifest, state, todo)\n"
+     "        result.downloaded += bundled\n"),
+]
+
 # Rose 1.6 applies a mod only once it is placed in the game's files (a refresh in its settings
 # otherwise): the mods Parasite's hub adds and its custom skins are placed by
 # launcher/parasite_placement.py, right away and after game updates

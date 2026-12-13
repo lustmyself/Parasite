@@ -1,11 +1,9 @@
 {
-  "version": "2.24",
+  "version": "2.25",
   "en": [
-    "Default Summoner's Rift now installs TheKillerey's Default Summoner Rift mod, which works with the new injection; an older install is replaced by itself",
-    "The map picked in the hub no longer goes back to League's own after a game"
+    "A first start downloads the skin library as one file instead of 11,000 small ones: much faster on slow connections, and an interrupted download resumes"
   ],
   "tr": [
-    "Varsayılan Sihirdar Vadisi artık TheKillerey'in Default Summoner Rift modunu kuruyor, yeni sistemle çalışıyor; eski kurulum kendiliğinden değişiyor",
-    "Hub'da seçilen harita maçtan sonra artık League'in kendi haritasına dönmüyor"
+    "İlk açılışta skin kütüphanesi 11.000 küçük dosya yerine tek paket olarak iniyor: yavaş internette çok daha hızlı, yarıda kalırsa kaldığı yerden devam ediyor"
   ]
 }
